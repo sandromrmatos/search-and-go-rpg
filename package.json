@@ -1,0 +1,13 @@
+{
+  "name": "search-and-go-rpg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Search and Go: Elemental Journey - a Red/Blue-style RPG using the Elemental Awakening creatures.",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "validate": "node tools/validate.mjs",
+    "checkmaps": "node tools/checkmaps.mjs",
+    "sim": "node tools/sim.mjs"
+  }
+}

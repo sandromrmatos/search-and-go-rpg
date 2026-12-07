@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#101830" />
+  <title>Search and Go: Elemental Journey</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game">
+    <canvas id="screen"></canvas>
+
+    <div id="controls">
+      <div class="dpad">
+        <button class="dbtn up" data-btn="up" aria-label="Up">▲</button>
+        <button class="dbtn left" data-btn="left" aria-label="Left">◀</button>
+        <button class="dbtn right" data-btn="right" aria-label="Right">▶</button>
+        <button class="dbtn down" data-btn="down" aria-label="Down">▼</button>
+      </div>
+      <div class="actions">
+        <button class="abtn" data-btn="b" aria-label="B">B</button>
+        <button class="abtn" data-btn="a" aria-label="A">A</button>
+      </div>
+      <button class="startbtn" data-btn="start" aria-label="Menu">MENU</button>
+    </div>
+    <p class="hint">Keyboard: arrows/WASD move · Z/Enter = A · X/Esc = B · Shift/M = Menu</p>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>

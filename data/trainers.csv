@@ -1,0 +1,14 @@
+Id,Name,Class,Reward,Team,Items,Intro,Defeat,After,Badge
+tomas,Tomas,Rookie,20,Antheara East:3|Batakaze:3,,I just caught these two. Let's see if they're any good!,Aw... they need more training.,Pebblecrest is past the next stretch of grass. There's a gym there!,
+mila,Mila,Picnicker,30,Floonleef:4|Rosbud:4,,Sunny days are for picnics and battles!,My picnic is ruined!,Wind moves hit Celestial creatures hard. Mine learned that the hard way.,
+joel,Joel,Tinkerer,45,Struto:5|Antheara North:5,,My Struto runs on pure engineering.,Back to the workshop...,Mechanic moves crush Neutral creatures. Remember that at the gym.,
+bram,Bram,Gym Leader,150,Antheara East:7|Antheara North:7|Antheara West:7|Antheara South:7,Potion:1,Four directions; one colony. Show me you can stand against all of them.,The colony bows to you. You've earned this.,Every Antheara covers for the others. Find the gap and you win.,Colony
+dale,Dale,Hiker,50,Antheara North:8|Minkpaw:8,,I climb these hills every day. Let's see how tough you are!,Phew... you've got stamina.,Minkpaw evolves into Furstream at level 16. Worth the wait.,
+sora,Sora,Bird Keeper,60,Batakaze:9|Stormbud:9,,My birds ride the wind - try to keep up!,Grounded... by a rookie!,Wind moves crush Celestial creatures. Handy for the forest ahead.,
+rhea,Rhea,Mechanic,70,Ponimetal:9|Struto:10,,Every bolt tightened. Every gear greased. Let's go!,Need to recalibrate...,Mechanic moves hit Neutral hard - but Wind and Mystic and Celestial creatures shrug them off.,
+pip,Pip,Forager,70,Floonleef:10|Aloebud:10,,The forest gives me everything - even my team!,Back to foraging...,Aloebud love the rain. You'll see more of them when it pours.,
+nel,Nel,Moonwatcher,80,Astromelon:11|Traplet:11,,The moon told me you'd come.,The moon didn't mention this part.,Astromelon come out at night. Wait for dark if you want one.,
+tess,Tess,Ranger,90,Antheara South:11|Rosbud:11|Faeclover:12,,Nobody passes through my forest without a battle!,You've earned your way through.,Lumenvale is just north. Their Gym Leader only uses Celestial creatures.,
+lio,Lio,Stargazer,60,Astromelon:14|Floonleef:14,,You want to see Lyrae? Get past the stars first!,I'm seeing stars...,Wind moves are your friend in here.,
+ivy,Ivy,Gardener,70,Rosbud:15|Faeclover:15,,My garden blooms brighter than any badge!,My petals are wilting...,Lyrae is just ahead. Her Rosalia has a LOT of HP.,
+lyrae,Lyrae,Gym Leader,300,Lunamelon:16|Aloeflora:18|Lizaflora:19|Rosalia:19,Potion:1,Every light in the sky is watching. Do not disappoint them.,The stars shine on you today.,Celestial creatures drain and endure. Hit them hard and fast.,Starlight

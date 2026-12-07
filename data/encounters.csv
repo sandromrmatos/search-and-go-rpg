@@ -1,0 +1,31 @@
+Route,Species,Level Odds,Day Sunny,Day Cloudy,Day Rain,Night Clear,Night Cloudy,Night Rain
+route1,Antheara East,2:35|3:40|4:25,50,50,60,45,45,55
+route1,Floonleef,2:35|3:40|4:25,40,35,0,0,0,0
+route1,Batakaze,2:35|3:40|4:25,0,0,20,45,40,30
+route1,Stormbud,2:50|3:35|4:15,0,10,20,0,10,15
+route1,Faeclover,2:50|3:35|4:15,10,5,0,0,0,0
+route1,Mystikid,2:50|3:35|4:15,0,0,0,10,5,0
+route2,Antheara North,3:35|4:40|5:25,40,40,45,35,35,40
+route2,Antheara East,3:35|4:40|5:25,15,15,20,15,15,20
+route2,Floonleef,3:35|4:40|5:25,25,20,0,0,0,0
+route2,Batakaze,3:35|4:40|5:25,0,0,15,30,25,20
+route2,Struto,3:50|4:35|5:15,10,15,10,10,15,10
+route2,Rosbud,3:50|4:35|5:15,10,10,10,0,0,0
+route2,Traplet,3:50|4:35|5:15,0,0,0,10,10,10
+route3,Antheara West,6:30|7:35|8:25|9:10,35,35,35,30,30,30
+route3,Minkpaw,6:30|7:35|8:25|9:10,25,20,10,10,10,8
+route3,Ponimetal,6:30|7:35|8:25|9:10,18,18,13,10,13,10
+route3,Batakaze,6:30|7:35|8:25|9:10,0,0,15,25,20,20
+route3,Stormbud,6:40|7:35|8:20|9:5,0,10,15,0,5,15
+route3,Struto,6:40|7:35|8:20|9:5,20,15,10,8,10,5
+route3,Mystikid,6:40|7:35|8:20|9:5,0,0,0,10,5,0
+route3,Traplet,6:40|7:35|8:20|9:5,0,0,0,5,5,10
+route3,Chimerasprout,7:50|8:35|9:15,2,2,2,2,2,2
+route4,Antheara South,8:30|9:35|10:25|11:10,35,35,35,35,35,35
+route4,Floonleef,8:30|9:35|10:25|11:10,20,18,5,0,0,0
+route4,Astromelon,8:30|9:35|10:25|11:10,10,15,15,40,35,30
+route4,Rosbud,8:40|9:35|10:20|11:5,15,15,25,10,15,15
+route4,Faeclover,8:40|9:35|10:20|11:5,12,10,5,0,0,0
+route4,Aloebud,9:50|10:35|11:15,4,3,10,4,6,12
+route4,Floretta,9:50|10:35|11:15,3,3,4,10,8,7
+route4,Verdanthorn,10:60|11:40,0,0,1,0,0,1

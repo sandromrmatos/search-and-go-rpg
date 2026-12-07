@@ -1,0 +1,42 @@
+Name,Family,Stage,Type,Rarity,Evolves To,Evolves At Level,HP,Attack,Defence,Speed,Growth,Catchable,Image
+Babybara,Babybara,1,Neutral,1,Carmibara,18,45,44,46,42,Medium Fast,No,Babybara.png
+Carmibara,Babybara,2,Neutral,1,Reddybara,36,65,67,61,44,Medium Fast,No,Carmibara.png
+Reddybara,Babybara,3,Neutral,1,,,100,92,93,50,Medium Fast,No,Reddybara.png
+Antheara East,Antheara,1,Neutral,1,,,70,50,50,50,Medium Fast,Yes,Antheara East.png
+Antheara West,Antheara,1,Neutral,1,,,50,70,50,50,Medium Fast,Yes,Antheara West.png
+Antheara North,Antheara,1,Neutral,1,,,50,50,70,50,Medium Fast,Yes,Antheara North.png
+Antheara South,Antheara,1,Neutral,1,,,50,50,50,70,Medium Fast,Yes,Antheara South.png
+Floonleef,Floonleef,1,Celestial,1,Aerobloom,18,56,34,50,70,Medium Fast,Yes,Floonleef.png
+Aerobloom,Floonleef,2,Celestial,1,,,78,46,53,98,Medium Fast,Yes,Aerobloom.png
+Batakaze,Batakaze,1,Wind,1,Shadowflit,18,50,50,25,88,Medium Fast,Yes,Batakaze.png
+Shadowflit,Batakaze,2,Wind,1,,,50,80,55,98,Medium Fast,Yes,Shadowflit.png
+Stormbud,Stormbud,1,Wind,2,Blossomgale,20,30,56,52,73,Medium Fast,Yes,Stormbud.png
+Blossomgale,Stormbud,2,Wind,2,,,60,78,66,88,Medium Fast,Yes,Blossomgale.png
+Faeclover,Faeclover,1,Celestial,2,Sunbloss,20,50,70,25,55,Medium Fast,Yes,Faeclover.png
+Sunbloss,Faeclover,2,Celestial,2,,,70,92,45,77,Medium Fast,Yes,Sunbloss.png
+Mystikid,Mystikid,1,Mystic,2,Mystikeon,20,45,61,45,62,Medium Fast,Yes,Mystikid.png
+Mystikeon,Mystikid,2,Mystic,2,,,66,87,63,84,Medium Fast,Yes,Mystikeon.png
+Struto,Struto,1,Mechanic,2,Strutalon,20,50,46,80,55,Medium Fast,Yes,Struto.png
+Strutalon,Struto,2,Mechanic,2,,,59,78,86,78,Medium Fast,Yes,Strutalon.png
+Rosbud,Rosbud,1,Celestial,2,Rosalia,20,67,43,59,32,Medium Fast,Yes,Rosbud.png
+Rosalia,Rosbud,2,Celestial,2,,,109,75,73,44,Medium Fast,Yes,Rosalia.png
+Traplet,Traplet,1,Mystic,2,Traphex,20,54,46,44,65,Medium Fast,Yes,Traplet.png
+Traphex,Traplet,2,Mystic,2,,,78,63,56,81,Medium Fast,Yes,Traphex.png
+Minkpaw,Minkpaw,1,Neutral,1,Furstream,16,45,45,55,55,Medium Fast,Yes,Minkpaw.png
+Furstream,Minkpaw,2,Neutral,1,Lumbertail,32,62,54,91,65,Medium Fast,Yes,Furstream.png
+Lumbertail,Minkpaw,3,Neutral,1,,,66,89,92,76,Medium Fast,Yes,Lumbertail.png
+Ponimetal,Ponimetal,1,Mechanic,1,Equinix,18,55,55,55,60,Medium Fast,Yes,Ponimetal.png
+Equinix,Ponimetal,2,Mechanic,1,Equinox,36,66,66,66,65,Medium Fast,Yes,Equinix.png
+Equinox,Ponimetal,3,Mechanic,1,,,91,77,77,75,Medium Fast,Yes,Equinox.png
+Chimerasprout,Chimerasprout,1,Mystic,3,Chimerafluff,18,50,56,55,56,Medium Slow,Yes,Chimerasprout.png
+Chimerafluff,Chimerasprout,2,Mystic,3,Chimereal,36,67,71,58,59,Medium Slow,Yes,Chimerafluff.png
+Chimereal,Chimerasprout,3,Mystic,3,,,98,88,72,66,Medium Slow,Yes,Chimereal.png
+Astromelon,Astromelon,1,Celestial,1,Lunamelon,16,76,34,40,59,Medium Fast,Yes,Astromelon.png
+Lunamelon,Astromelon,2,Celestial,1,Orbitmelon,32,76,55,68,69,Medium Fast,Yes,Lunamelon.png
+Orbitmelon,Astromelon,3,Celestial,1,,,76,65,87,89,Medium Fast,Yes,Orbitmelon.png
+Aloebud,Aloebud,1,Celestial,3,Aloeflora,18,65,56,54,50,Medium Slow,Yes,Aloebud.png
+Aloeflora,Aloebud,2,Celestial,3,Aloetide,36,75,58,62,56,Medium Slow,Yes,Aloeflora.png
+Aloetide,Aloebud,3,Celestial,3,,,92,90,63,87,Medium Slow,Yes,Aloetide.png
+Floretta,Floretta,1,Celestial,3,Lizaflora,20,66,64,45,56,Medium Slow,Yes,Floretta.png
+Lizaflora,Floretta,2,Celestial,3,,,77,80,65,78,Medium Slow,Yes,Lizaflora.png
+Verdanthorn,Verdanthorn,1,Celestial,4,,,125,73,73,66,Slow,Yes,Verdanthorn.png

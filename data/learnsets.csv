@@ -1,0 +1,224 @@
+Family,Level,Move,Learned By,Type,Power,Hits,Accuracy,PP,Priority,Effect 1,Effect 1 Stat,Effect 1 Value,Effect 1 Chance,Effect 2,Effect 2 Stat,Effect 2 Value,Effect 2 Chance,Min Level,Source,Notes
+Babybara,1,Muddy Tackle,All,Neutral,16,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Babybara,3,Crimson Chomp,All,Status,0,1,100,20,0,Buff Self,Attack,25%,,,,,,,CSV,Was +45% in Search and Go; capped to 25% (learned Lv1-20)
+Babybara,7,Scuffle,All,Neutral,30,1,100,35,0,,,,,,,,,5,Pool,
+Babybara,11,Rough Bump,All,Neutral,40,1,100,25,0,Debuff Target,Defence,15%,20%,,,,,10,Pool,
+Babybara,15,Expose,All,Status,0,1,100,20,0,Debuff Target,Defence,25%,,,,,,1,Pool,
+Babybara,20,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage: the line's only Mechanic move (rule a)
+Babybara,22,Stomp Rush,All,Neutral,55,1,100,25,0,,,,,,,,,18,Pool,
+Babybara,27,Steady Slam,All,Neutral,65,1,100,15,0,,,,,,,,,24,Pool,
+Babybara,31,Power Surge,All,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,21,Pool,
+Babybara,36,River Rush,Reddybara,Wind,48,1,100,25,0,,,,,,,,,,CSV,Reddybara only; learned on evolution. Coverage: the line's only Wind move (rule a)
+Babybara,41,Risky Recoil,Reddybara,Neutral,100,1,100,5,0,Recoil,,33%,,,,,,,CSV,Was 68 with no drawback
+Babybara,50,War Cry,All,Status,0,1,100,10,0,Buff Self,Attack,50%,,,,,,41,Pool,
+Babybara,56,Final Stand,All,Neutral,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Antheara,1,Tongue Sweep,All,Neutral,14,1,100,35,0,,,,,,,,,,CSV,Shared by all four Antheara
+Antheara,4,Hard Chop,All,Neutral,32,1,100,25,0,,,,,,,,,,CSV,
+Antheara,7,Firm Boost,All,Status,0,1,100,20,0,Buff Self,Attack,25%,,,,,,,CSV,Was +40% in Search and Go; capped
+Antheara,12,Snare,All,Status,0,1,100,20,0,Debuff Target,Speed,25%,,,,,,1,Pool,
+Antheara,16,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Coverage; hits twice
+Antheara,20,Brace,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,1,Pool,
+Antheara,23,Force Push,All,Neutral,51,1,100,15,0,,,,,,,,,,CSV,
+Antheara,30,Steady Slam,All,Neutral,65,1,100,15,0,,,,,,,,,24,Pool,
+Antheara,34,Power Surge,All,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,21,Pool,
+Antheara,40,Reckless Ram,All,Neutral,90,1,100,10,0,Recoil,,25%,,,,,,30,Pool,
+Antheara,48,Heavy Crash,All,Neutral,100,1,100,5,0,Self Debuff,Speed,25%,,,,,,38,Pool,
+Floonleef,1,Baloon Burst,All,Neutral,18,1,100,35,0,,,,,,,,,,CSV,
+Floonleef,4,Swirl,All,Status,0,1,100,20,0,Buff Self,Speed,25%,,,,,,,CSV,Was +40% in Search and Go; capped
+Floonleef,8,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Floonleef,12,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,
+Floonleef,15,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Floonleef,21,Rootbind,Aerobloom,Celestial,44,1,100,25,0,,,,,,,,,,CSV,Aerobloom only
+Floonleef,24,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage
+Floonleef,26,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Floonleef,28,Aurora Arc,All,Celestial,65,1,100,15,0,Debuff Target,Speed,25%,20%,,,,,24,Pool,
+Floonleef,34,Bloom Impact,Aerobloom,Celestial,70,1,100,15,0,,,,,,,,,,CSV,Aerobloom only
+Floonleef,36,Harden,All,Status,0,1,100,15,0,Buff Self,Defence,40%,,,,,,21,Pool,
+Floonleef,38,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,
+Floonleef,50,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Batakaze,1,Night Strike,All,Neutral,27,1,100,35,0,,,,,,,,,,CSV,
+Batakaze,5,Gust Peck,All,Wind,30,1,100,35,0,,,,,,,,,5,Pool,
+Batakaze,9,Swift Gale,All,Wind,25,1,100,30,1,,,,,,,,,9,Pool,Priority (rule c)
+Batakaze,11,Ethereal Pulse,All,Mystic,46,1,100,25,0,,,,,,,,,,CSV,Coverage
+Batakaze,14,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Hits twice
+Batakaze,17,Snare,All,Status,0,1,100,20,0,Debuff Target,Speed,25%,,,,,,1,Pool,
+Batakaze,21,Wraithwind,Shadowflit,Wind,51,1,100,15,0,,,,,,,,,,CSV,Shadowflit only
+Batakaze,26,Cyclone Kick,All,Wind,70,1,100,15,0,High Crit,,20%,,,,,,26,Pool,
+Batakaze,29,Steady Slam,All,Neutral,65,1,100,15,0,,,,,,,,,24,Pool,Coverage: strongest Neutral move (rule a)
+Batakaze,30,Menace,All,Status,0,1,100,15,0,Debuff Target,Attack,40%,,,,,,21,Pool,
+Batakaze,32,Squall Blade,All,Wind,85,1,100,10,0,Self Debuff,Defence,20%,,,,,,32,Pool,
+Batakaze,35,Soulgust,Shadowflit,Status,0,1,100,15,0,Buff Self,Defence,40%,,,,,,,CSV,Shadowflit only
+Batakaze,40,Hurricane,All,Wind,110,1,80,5,0,,,,,,,,,40,Pool,Low accuracy
+Stormbud,1,Budding Wind,All,Neutral,15,1,100,35,0,,,,,,,,,,CSV,
+Stormbud,5,Gust Peck,All,Wind,30,1,100,35,0,,,,,,,,,5,Pool,
+Stormbud,12,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Coverage
+Stormbud,14,Gale Strike,All,Wind,49,1,100,25,0,,,,,,,,,,CSV,
+Stormbud,16,Tailwind,All,Status,0,1,100,20,0,Buff Self,Speed,25%,,,,,,1,Pool,
+Stormbud,18,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Hits twice
+Stormbud,21,Petal Tornado,Blossomgale,Celestial,60,1,100,15,0,,,,,,,,,,CSV,Blossomgale only; coverage
+Stormbud,26,Cyclone Kick,All,Wind,70,1,100,15,0,High Crit,,20%,,,,,,26,Pool,
+Stormbud,28,Tempest Slice,Blossomgale,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,,CSV,Blossomgale only
+Stormbud,32,Squall Blade,All,Wind,85,1,100,10,0,Self Debuff,Defence,20%,,,,,,32,Pool,
+Stormbud,36,Gridlock,All,Status,0,1,100,15,0,Debuff Target,Speed,40%,,,,,,21,Pool,
+Stormbud,40,Hurricane,All,Wind,110,1,80,5,0,,,,,,,,,40,Pool,Low accuracy
+Faeclover,1,Leaf Tickle,All,Neutral,17,1,100,35,0,,,,,,,,,,CSV,
+Faeclover,4,Nature's Clap,All,Status,0,1,100,20,0,Buff Self,Speed,25%,,,,,,,CSV,Was +40% in Search and Go; capped
+Faeclover,8,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Faeclover,12,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,
+Faeclover,15,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Faeclover,18,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,
+Faeclover,21,Clarity Aura,Sunbloss,Mystic,46,1,100,25,0,,,,,,,,,,CSV,Sunbloss only; coverage: the line's only Mystic move (rule a)
+Faeclover,25,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Faeclover,28,Aurora Arc,All,Celestial,65,1,100,15,0,Debuff Target,Speed,25%,20%,,,,,24,Pool,
+Faeclover,33,Power Surge,All,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,21,Pool,
+Faeclover,35,Fairy Shatter,Sunbloss,Celestial,67,1,100,15,0,,,,,,,,,,CSV,Sunbloss only
+Faeclover,40,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,
+Faeclover,46,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Mystikid,1,Dreamwave,All,Neutral,32,1,100,35,0,,,,,,,,,,CSV,
+Mystikid,7,Dream Booster,All,Mystic,45,1,100,25,0,,,,,,,,,,CSV,
+Mystikid,15,Zen Bolt,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,,CSV,Was +40% in Search and Go; capped
+Mystikid,18,Dream Pulse,All,Mystic,55,1,100,25,0,,,,,,,,,18,Pool,
+Mystikid,22,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Mystikid,24,Hex Lash,All,Mystic,60,1,100,15,0,Debuff Target,Defence,25%,30%,,,,,24,Pool,
+Mystikid,28,Astral Haunting,Mystikeon,Mystic,66,1,100,15,0,,,,,,,,,,CSV,Mystikeon only
+Mystikid,30,Slipstream,All,Status,0,1,100,15,0,Buff Self,Speed,40%,,,,,,21,Pool,
+Mystikid,33,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Mystikid,36,Psy Storm,All,Mystic,95,1,100,10,0,Cooldown,,,,,,,,36,Pool,
+Mystikid,46,Mind Burn,All,Mystic,120,1,90,5,0,Self Debuff,Attack,30%,,,,,,46,Pool,
+Mystikid,55,Oblivion Beam,All,Mystic,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Struto,1,Metallic Wing,All,Neutral,18,1,100,35,0,,,,,,,,,,CSV,Re-typed Neutral by the Lv1 rule
+Struto,5,Bolt Tap,All,Mechanic,30,1,100,35,0,,,,,,,,,5,Pool,First super-effective move against the gym
+Struto,9,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Struto,12,Turbo Charge,All,Mechanic,50,1,100,25,0,Cooldown,,,,,,,,,CSV,Cooldown added (strong for Lv12)
+Struto,16,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Weaker than Turbo Charge but no cooldown (rule b)
+Struto,21,Hard as Steel,Strutalon,Status,0,1,100,15,0,Buff Self,Speed,40%,,,,,,,CSV,Strutalon only
+Struto,24,Psi Wave,All,Mystic,40,1,100,25,0,Debuff Target,Attack,15%,30%,,,,,10,Pool,Coverage against Wind (rule a)
+Struto,28,Aerodrive,Strutalon,Wind,65,1,100,15,0,,,,,,,,,,CSV,Strutalon only; coverage against Celestial (rule a)
+Struto,33,Steel Beam,All,Mechanic,75,1,100,15,0,Recoil,,25%,,,,,,22,Pool,
+Struto,38,Shatter Guard,All,Status,0,1,100,15,0,Debuff Target,Defence,40%,,,,,,21,Pool,
+Struto,44,Overdrive,All,Mechanic,100,1,100,5,0,Self Debuff,Speed,30%,,,,,,34,Pool,
+Struto,52,Core Breaker,All,Mechanic,120,1,90,5,0,Recoil,,33%,,,,,,44,Pool,
+Rosbud,1,Petal Flick,All,Neutral,15,1,100,35,0,,,,,,,,,,CSV,
+Rosbud,5,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Rosbud,9,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Rosbud,11,Fortune Smite,All,Celestial,39,1,100,25,0,,,,,,,,,,CSV,
+Rosbud,14,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Weaker than Fortune Smite but drains (rule c)
+Rosbud,18,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,
+Rosbud,22,Celestial Blessing,All,Status,0,1,100,15,0,Buff Self,Defence,40%,,,,,,,CSV,
+Rosbud,24,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Rosbud,28,Thorn Break,Rosalia,Celestial,75,1,100,10,0,,,,,,,,,,CSV,Rosalia only
+Rosbud,32,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Rosbud,34,Power Surge,All,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,21,Pool,
+Rosbud,38,Meteor Rain,All,Celestial,95,1,90,10,0,,,,,,,,,38,Pool,Low accuracy
+Rosbud,46,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Rosbud,55,Supernova,All,Celestial,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Traplet,1,Aura Whisper,All,Neutral,22,1,100,35,0,,,,,,,,,,CSV,
+Traplet,4,Lunar Glow,All,Status,0,1,100,20,0,Buff Self,Speed,25%,,,,,,,CSV,Was +40% in Search and Go; capped
+Traplet,7,Mind Prick,All,Mystic,30,1,100,35,0,,,,,,,,,5,Pool,
+Traplet,11,Psi Wave,All,Mystic,40,1,100,25,0,Debuff Target,Attack,15%,30%,,,,,10,Pool,
+Traplet,15,Expose,All,Status,0,1,100,20,0,Debuff Target,Defence,25%,,,,,,1,Pool,
+Traplet,18,Dream Pulse,All,Mystic,55,1,100,25,0,,,,,,,,,18,Pool,
+Traplet,22,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Traplet,24,Ethereal Snare,Traphex,Mystic,50,1,100,25,0,Debuff Target,Speed,25%,30%,,,,,,CSV,Traphex only; Speed drop added so it isn't a dead move (rule c)
+Traplet,28,Soulrend,Traphex,Mystic,59,1,100,15,0,,,,,,,,,,CSV,Traphex only
+Traplet,30,Astral Lance,All,Mystic,70,1,100,15,0,High Crit,,20%,,,,,,28,Pool,
+Traplet,33,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Traplet,36,Psy Storm,All,Mystic,95,1,100,10,0,Cooldown,,,,,,,,36,Pool,
+Traplet,40,Menace,All,Status,0,1,100,15,0,Debuff Target,Attack,40%,,,,,,21,Pool,
+Traplet,46,Mind Burn,All,Mystic,120,1,90,5,0,Self Debuff,Attack,30%,,,,,,46,Pool,
+Minkpaw,1,Claw Swipe,All,Neutral,32,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Minkpaw,4,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Minkpaw,8,Quick Jab,All,Neutral,25,1,100,30,1,,,,,,,,,8,Pool,Priority (rule c)
+Minkpaw,13,Whisker Whip,All,Neutral,48,1,100,25,0,,,,,,,,,,CSV,
+Minkpaw,16,Snare,All,Status,0,1,100,20,0,Debuff Target,Speed,25%,,,,,,1,Pool,
+Minkpaw,19,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Minkpaw,22,Stomp Rush,All,Neutral,55,1,100,25,0,,,,,,,,,18,Pool,
+Minkpaw,28,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Coverage; hits twice (rule a)
+Minkpaw,32,Feline Fury,Lumbertail,Neutral,65,1,100,15,0,,,,,,,,,,CSV,Lumbertail only; learned on evolution
+Minkpaw,34,Harden,All,Status,0,1,100,15,0,Buff Self,Defence,40%,,,,,,21,Pool,
+Minkpaw,36,Energy Siphon,Lumbertail,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,,CSV,Lumbertail only
+Minkpaw,40,Reckless Ram,All,Neutral,90,1,100,10,0,Recoil,,25%,,,,,,30,Pool,
+Minkpaw,46,Heavy Crash,All,Neutral,100,1,100,5,0,Self Debuff,Speed,25%,,,,,,38,Pool,
+Minkpaw,55,Final Stand,All,Neutral,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Ponimetal,1,Iron Whip,All,Neutral,31,1,100,35,0,,,,,,,,,,CSV,Re-typed Neutral by the Lv1 rule
+Ponimetal,4,Brace,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,1,Pool,
+Ponimetal,7,Titan Kick,All,Mechanic,41,1,100,25,0,,,,,,,,,,CSV,
+Ponimetal,11,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Ponimetal,14,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Coverage; hits twice (rule a)
+Ponimetal,18,Piston Punch,All,Mechanic,55,1,100,25,0,,,,,,,,,18,Pool,
+Ponimetal,22,Metal Burst,All,Mechanic,63,1,100,15,0,,,,,,,,,,CSV,
+Ponimetal,26,Psi Wave,All,Mystic,40,1,100,25,0,Debuff Target,Attack,15%,30%,,,,,10,Pool,Coverage against Wind (rule a)
+Ponimetal,30,Steel Beam,All,Mechanic,75,1,100,15,0,Recoil,,25%,,,,,,22,Pool,
+Ponimetal,33,Aura of Strenght,Equinix|Equinox,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,,CSV,Equinix and Equinox only; was +45%; capped
+Ponimetal,36,Shatter Guard,All,Status,0,1,100,15,0,Debuff Target,Defence,40%,,,,,,21,Pool,
+Ponimetal,40,Overdrive,All,Mechanic,100,1,100,5,0,Self Debuff,Speed,30%,,,,,,34,Pool,
+Ponimetal,46,Core Breaker,All,Mechanic,120,1,90,5,0,Recoil,,33%,,,,,,44,Pool,
+Chimerasprout,1,Psycho Drift,All,Neutral,28,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Chimerasprout,5,Mind Prick,All,Mystic,30,1,100,35,0,,,,,,,,,5,Pool,
+Chimerasprout,9,Expose,All,Status,0,1,100,20,0,Debuff Target,Defence,25%,,,,,,1,Pool,
+Chimerasprout,12,Mental Tackle,All,Mystic,45,1,100,25,0,,,,,,,,,,CSV,
+Chimerasprout,15,Snare,All,Status,0,1,100,20,0,Debuff Target,Speed,25%,,,,,,1,Pool,
+Chimerasprout,18,Dream Pulse,All,Mystic,55,1,100,25,0,,,,,,,,,18,Pool,
+Chimerasprout,22,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Chimerasprout,25,Illusion Mist,Chimerafluff|Chimereal,Mystic,59,1,100,15,0,,,,,,,,,,CSV,Chimerafluff and Chimereal only
+Chimerasprout,28,Astral Lance,All,Mystic,70,1,100,15,0,High Crit,,20%,,,,,,28,Pool,
+Chimerasprout,32,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Chimerasprout,36,Vision Beam,Chimereal,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,,CSV,Chimereal only; was +45%; capped
+Chimerasprout,40,Psy Storm,All,Mystic,95,1,100,10,0,Cooldown,,,,,,,,36,Pool,
+Chimerasprout,46,Mind Burn,All,Mystic,120,1,90,5,0,Self Debuff,Attack,30%,,,,,,46,Pool,
+Chimerasprout,55,Oblivion Beam,All,Mystic,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Astromelon,1,Nebula Kiss,All,Neutral,26,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Astromelon,5,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Astromelon,8,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Astromelon,10,Moonlight Slam,All,Celestial,51,1,100,25,0,,,,,,,,,,CSV,
+Astromelon,12,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Weaker than Moonlight Slam but drains (rule c)
+Astromelon,16,Brace,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,1,Pool,
+Astromelon,17,Planet Burst,All,Celestial,62,1,100,15,0,,,,,,,,,,CSV,
+Astromelon,21,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Astromelon,24,Aurora Arc,All,Celestial,65,1,100,15,0,Debuff Target,Speed,25%,20%,,,,,24,Pool,
+Astromelon,28,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Astromelon,32,Juicy Slam,Orbitmelon,Status,0,1,100,15,0,Buff Self,Speed,40%,,,,,,,CSV,Orbitmelon only; was +45%; capped
+Astromelon,36,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,
+Astromelon,42,Meteor Rain,All,Celestial,95,1,90,10,0,,,,,,,,,38,Pool,Low accuracy
+Astromelon,48,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Aloebud,1,Aloe Slash,All,Neutral,18,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Aloebud,5,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Aloebud,8,Brace,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,1,Pool,
+Aloebud,11,Vera Tackle,All,Celestial,47,1,100,25,0,,,,,,,,,,CSV,
+Aloebud,14,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Weaker than Vera Tackle but drains (rule c)
+Aloebud,18,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,
+Aloebud,20,Glare,All,Status,0,1,100,20,0,Debuff Target,Attack,25%,,,,,,1,Pool,
+Aloebud,24,Healing Sap,Aloeflora|Aloetide,Status,0,1,100,15,0,Buff Self,Speed,40%,,,,,,,CSV,Aloeflora and Aloetide only
+Aloebud,26,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Aloebud,30,Aurora Arc,All,Celestial,65,1,100,15,0,Debuff Target,Speed,25%,20%,,,,,24,Pool,
+Aloebud,33,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Aloebud,36,Scented Lotion,Aloetide,Celestial,68,1,100,15,0,,,,,,,,,,CSV,Aloetide only; learned on evolution
+Aloebud,40,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,
+Aloebud,46,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Floretta,1,Minor Mend,All,Neutral,25,1,100,35,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Floretta,5,Star Dust,All,Celestial,30,1,100,35,0,,,,,,,,,5,Pool,
+Floretta,9,Expose,All,Status,0,1,100,20,0,Debuff Target,Defence,25%,,,,,,1,Pool,
+Floretta,11,Major Mend,All,Celestial,40,1,100,25,0,,,,,,,,,,CSV,
+Floretta,14,Twin Slice,All,Wind,25,2,100,25,0,,,,,,,,,14,Pool,Coverage; hits twice (rule a)
+Floretta,16,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Drains (rule c)
+Floretta,20,Comet Tail,All,Celestial,55,1,100,25,0,,,,,,,,,18,Pool,
+Floretta,24,Sparkle Rend,All,Celestial,69,1,100,15,0,,,,,,,,,,CSV,
+Floretta,27,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Floretta,31,Harden,All,Status,0,1,100,15,0,Buff Self,Defence,40%,,,,,,21,Pool,
+Floretta,35,Gleamwave,Lizaflora,Status,0,1,100,15,0,Buff Self,Attack,40%,,,,,,,CSV,Lizaflora only
+Floretta,38,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,
+Floretta,46,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Floretta,55,Supernova,All,Celestial,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
+Verdanthorn,1,Thorny Vines,All,Neutral,41,1,100,25,0,,,,,,,,,,CSV,Lv1 move is always Neutral
+Verdanthorn,5,Healing Roots,All,Status,0,1,100,20,0,Buff Self,Attack,25%,,,,,,,CSV,Was +45%; capped to 25% (Lv1-20)
+Verdanthorn,12,Moon Sip,All,Celestial,35,1,100,25,0,Drain,,30%,,,,,,12,Pool,Drains (rule c)
+Verdanthorn,16,Brace,All,Status,0,1,100,20,0,Buff Self,Defence,25%,,,,,,1,Pool,
+Verdanthorn,18,Breeze Bloom,All,Celestial,55,1,100,25,0,,,,,,,,,,CSV,
+Verdanthorn,24,Aurora Arc,All,Celestial,65,1,100,15,0,Debuff Target,Speed,25%,20%,,,,,24,Pool,
+Verdanthorn,28,Nature Rend,All,Celestial,79,1,100,10,0,,,,,,,,,,CSV,
+Verdanthorn,32,Gear Grind,All,Mechanic,40,1,100,25,0,,,,,,,,,10,Pool,Coverage (rule a)
+Verdanthorn,36,Sky Dive,All,Wind,55,1,100,25,0,,,,,,,,,18,Pool,Coverage (rule a)
+Verdanthorn,40,Lunar Drain,All,Celestial,75,1,100,10,0,Drain,,40%,,,,,,32,Pool,Weaker than Nature Rend but drains (rule c)
+Verdanthorn,44,Bulwark,All,Status,0,1,100,10,0,Buff Self,Defence,50%,,,,,,41,Pool,
+Verdanthorn,48,Nova Burst,All,Celestial,120,1,100,5,0,Cooldown,,,,,,,,46,Pool,
+Verdanthorn,56,Supernova,All,Celestial,150,1,90,5,0,Recharge,,,,,,,,55,Pool,
