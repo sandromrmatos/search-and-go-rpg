@@ -271,9 +271,10 @@ export const MAPS = {
       { x: 12, y: 17, text: 'PEBBLECREST TOWN ahead - home of the first Gym.' }
     ],
     npcs: [
-      { x: 7, y: 8, dir: 'right', sprite: 'boy', name: 'Rookie Tomas', script: 'trainer', sight: 3, trainer: 'tomas' },
+      // Met in this order walking north from Brightwater: easiest first.
+      { x: 10, y: 16, dir: 'left', sprite: 'boy', name: 'Rookie Tomas', script: 'trainer', sight: 3, trainer: 'tomas' },
       { x: 10, y: 13, dir: 'left', sprite: 'girl', name: 'Picnicker Mila', script: 'trainer', sight: 4, trainer: 'mila' },
-      { x: 10, y: 16, dir: 'left', sprite: 'clerk', name: 'Tinkerer Joel', script: 'trainer', sight: 4, trainer: 'joel' }
+      { x: 7, y: 8, dir: 'right', sprite: 'clerk', name: 'Tinkerer Joel', script: 'trainer', sight: 4, trainer: 'joel' }
     ]
   },
 
@@ -301,7 +302,7 @@ export const MAPS = {
       { kind: 'center', x: 11, y: 2, w: 4, h: 4 }
     ],
     warps: [
-      { x: 4, y: 5, to: 'gym', tx: 5, ty: 8, dir: 'up' },
+      { x: 4, y: 5, to: 'gym', tx: 5, ty: 8, dir: 'up', requiresTrainers: ['tomas', 'mila', 'joel'], lockedRoute: 'Route 2' },
       { x: 13, y: 5, to: 'center_pc', tx: 4, ty: 5, dir: 'up' }
     ],
     exits: [
@@ -367,9 +368,10 @@ export const MAPS = {
       { x: 13, y: 16, text: 'North: WHISPERING FOREST.' }
     ],
     npcs: [
-      { x: 10, y: 13, dir: 'left', sprite: 'oldman', name: 'Hiker Dale', script: 'trainer', sight: 3, trainer: 'dale' },
-      { x: 6, y: 5, dir: 'right', sprite: 'boy', name: 'Bird Keeper Sora', script: 'trainer', sight: 4, trainer: 'sora' },
-      { x: 11, y: 17, dir: 'left', sprite: 'clerk', name: 'Mechanic Rhea', script: 'trainer', sight: 4, trainer: 'rhea' },
+      // Met in this order walking north from Pebblecrest: easiest first.
+      { x: 11, y: 17, dir: 'left', sprite: 'oldman', name: 'Hiker Dale', script: 'trainer', sight: 4, trainer: 'dale' },
+      { x: 10, y: 13, dir: 'left', sprite: 'boy', name: 'Bird Keeper Sora', script: 'trainer', sight: 3, trainer: 'sora' },
+      { x: 6, y: 5, dir: 'right', sprite: 'clerk', name: 'Mechanic Rhea', script: 'trainer', sight: 4, trainer: 'rhea' },
       { x: 3, y: 10, dir: 'down', sprite: 'girl', name: 'Walker', script: 'route3hint', sight: 0 }
     ]
   },
@@ -451,7 +453,7 @@ export const MAPS = {
     warps: [
       { x: 3, y: 4, to: 'house_lv1', tx: 3, ty: 3, dir: 'up' },
       { x: 16, y: 4, to: 'house_lv2', tx: 3, ty: 3, dir: 'up' },
-      { x: 10, y: 9, to: 'gym2', tx: 5, ty: 9, dir: 'up' },
+      { x: 10, y: 9, to: 'gym2', tx: 5, ty: 9, dir: 'up', requiresTrainers: ['dale', 'sora', 'rhea', 'pip', 'nel', 'tess'], lockedRoute: 'Route 3 and Whispering Forest' },
       { x: 4, y: 13, to: 'center_lv', tx: 4, ty: 5, dir: 'up' },
       { x: 16, y: 13, to: 'shop_lv', tx: 3, ty: 4, dir: 'up' },
       { x: 15, y: 17, to: 'house_lv3', tx: 3, ty: 3, dir: 'up' }

@@ -264,8 +264,14 @@ function drawBuilding(map, b, camX, camY, night) {
 }
 
 /** A small Disc icon: filled = owned, outline = caught before. */
-export function drawMiniDisc(cx, cy, r = 3.5, filled = true) {
+export function drawMiniDisc(cx, cy, r = 3.5, filled = true, greyed = false) {
   _ctx.save();
+  if (greyed) {   // a knocked-out creature: a solid grey Disc
+    _ctx.fillStyle = '#9a9aa6'; _ctx.beginPath(); _ctx.arc(cx, cy, r, 0, Math.PI * 2); _ctx.fill();
+    _ctx.fillStyle = '#6e6e7a'; _ctx.fillRect(cx - r, cy - 0.5, r * 2, 1);
+    _ctx.restore();
+    return;
+  }
   if (filled) {
     _ctx.fillStyle = '#e04848'; _ctx.beginPath(); _ctx.arc(cx, cy, r, Math.PI, 0); _ctx.fill();
     _ctx.fillStyle = '#f4f4f4'; _ctx.beginPath(); _ctx.arc(cx, cy, r, 0, Math.PI); _ctx.fill();

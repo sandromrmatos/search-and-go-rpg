@@ -31,7 +31,8 @@
   <script type="module" src="js/main.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js')
+        .catch(e => { window.__swError = String(e); console.warn('Offline support unavailable:', e); }));
     }
   </script>
 </body>

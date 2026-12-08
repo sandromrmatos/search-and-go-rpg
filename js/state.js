@@ -20,7 +20,7 @@ export function newGame(playerName) {
     coins: START_COINS,
     badges: [],
     flags: {},               // story flags: talkedToMum, hasStarter, badge1 ...
-    bag: { disc: START_DISCS },
+    bag: {},                 // the 5 starting Discs come from Prof. Laurel
     party: [],
     storage: [],
     map: 'player_house_up',

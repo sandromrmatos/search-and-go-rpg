@@ -6,7 +6,7 @@ import { initCanvas, getCtx, clear, panel, text, measure } from './render.js';
 import { initInput, pressed, firstPressedDir } from './input.js';
 import { preloadCreatures } from './sprites.js';
 import { G, newGame, resumeClock } from './state.js';
-import { hasSave, loadGame, saveGame } from './persist.js';
+import { Persist, saveGame, useLoadedSave, replaceSave, describeSave, fmtWhen, AUTOSAVE_MS } from './persist.js';
 import { validateData } from './validate.js';
 import { World } from './world.js';
 import { BattleScene } from './battleui.js';
@@ -18,22 +18,27 @@ import { VIEW_W, VIEW_H } from './config.js';
 const fetchText = p => fetch(p).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); });
 
 class Game {
-  constructor() { this.scene = null; this.battle = null; this.last = 0; }
+  constructor() { this.scene = null; this.battle = null; this.last = 0; this.autoT = 0; this.loaded = null; }
 
   startBattle(opts, onEnd) {
     this.battle = new BattleScene({
       ...opts,
-      onEnd: (result) => { this.battle = null; onEnd && onEnd(result); }
+      onEnd: (result) => { this.battle = null; onEnd && onEnd(result); saveGame(); }
     });
   }
 
-  toWorld() { resumeClock(); this.scene = new World(this); }
+  toWorld() { resumeClock(); this.scene = new World(this); this.autoT = 0; }
 
   loop(ts) {
     const dt = Math.min(0.05, (ts - this.last) / 1000 || 0);
     this.last = ts;
     const active = this.battle || this.scene;
     if (active) { active.update(dt); active.draw(); }
+    // Autosave every few seconds while walking around (not mid-battle).
+    if (G.save && !this.battle && this.scene instanceof World) {
+      this.autoT += dt * 1000;
+      if (this.autoT >= AUTOSAVE_MS) { this.autoT = 0; saveGame(); }
+    }
     requestAnimationFrame(t => this.loop(t));
   }
 }
@@ -43,21 +48,41 @@ const game = new Game();
 /* ---------------- Title ---------------- */
 class Title {
   constructor() {
-    this.build();
     this.frame = 0;
+    this.build();
   }
   build() {
-    const items = ['New Game', 'Options'];
-    if (hasSave()) items.unshift('Continue');
+    const res = game.loaded || {};
+    const items = [];
+    if (res.data) items.push('Continue');
+    else if (res.recoverable) items.push('Restore backup');
+    items.push('New Game', 'Options');
+    this.note = null;
+    if (res.data) this.note = describeSave(res.data);
+    else if (res.recoverable) this.note = `Your save is missing, but a backup from ${fmtWhen(res.recoverable.data.savedAt)} was found.`;
+    else if (res.missing) this.note = "Your save couldn't be found. Options > Backups > Import to restore one.";
     this.menu = new ListMenu({
-      title: null, x: VIEW_W / 2 - 44, y: 84, w: 88,
+      title: null, x: VIEW_W / 2 - 50, y: 78, w: 100,
       items, cancelable: false,
       onPick: i => {
         const label = items[i];
-        if (label === 'Continue') { if (loadGame()) game.toWorld(); }
-        else if (label === 'Options') this.sub = new OptionsScreen(() => { this.sub = null; });
+        if (label === 'Continue') { useLoadedSave(res.data); game.toWorld(); }
+        else if (label === 'Restore backup') { replaceSave(res.recoverable.data).then(() => game.toWorld()); }
+        else if (label === 'Options') this.sub = new OptionsScreen(() => { this.sub = null; this.refresh(); });
+        else if (res.data || res.recoverable) this.confirmNew();
         else game.scene = new NameEntry();
       }
+    });
+  }
+  /** Linking a file or importing can change what's available, so re-read on the way back. */
+  async refresh() { game.loaded = await Persist.load(); this.build(); }
+  confirmNew() {
+    this.confirming = true;
+    this.menu = new ListMenu({
+      title: 'Start over? This replaces your save.', x: 20, y: 78, w: VIEW_W - 40,
+      items: ['Cancel', 'Start a new game'],
+      onPick: k => { this.confirming = false; if (k === 1) game.scene = new NameEntry(); else this.build(); },
+      onCancel: () => { this.confirming = false; this.build(); }
     });
   }
   update(dt) { this.frame++; if (this.sub) this.sub.update(dt); else this.menu.update(dt); }
@@ -75,8 +100,9 @@ class Title {
     const t2 = 'Elemental Journey';
     text(t1, (VIEW_W - measure(t1, 8)) / 2, 34, { size: 8, color: '#ffe066' });
     text(t2, (VIEW_W - measure(t2, 8)) / 2, 48, { size: 8, color: '#8fd' });
-    text('v0.1 demo', (VIEW_W - measure('v0.1 demo', 8)) / 2, 62, { size: 7, color: '#89a' });
+    text('v0.2 demo', (VIEW_W - measure('v0.2 demo', 8)) / 2, 62, { size: 7, color: '#89a' });
     this.menu.draw();
+    if (this.note && !this.confirming) text(this.note, VIEW_W / 2, VIEW_H - 14, { size: 7, color: '#9ab', align: 'center' });
   }
 }
 
@@ -104,6 +130,9 @@ class NameEntry {
   confirm() {
     const nm = this.name.trim() || 'Red';
     newGame(nm);
+    // A deliberate fresh start: the only time a blank save may replace one with progress.
+    // Older copies stay in the hourly snapshots and the download/import backups.
+    saveGame({ force: true });
     preloadCreatures([...DB.species.keys()]).then(() => game.toWorld());
   }
   draw() {
@@ -149,15 +178,34 @@ async function boot() {
 
   await preloadCreatures([...DB.species.keys()]).catch(() => {});
 
+  await Persist.init();
+  game.loaded = await Persist.load();
   game.scene = new Title();
   // Persisted title->world banner for data issues.
   if (issues.length || DB.warnings.length) game._dataNote = `${issues.length} rule / ${DB.warnings.length} data notes (see console)`;
 
   requestAnimationFrame(t => { game.last = t; game.loop(t); });
 
-  // Autosave on tab hide.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.save) saveGame(); });
-  window.addEventListener('beforeunload', () => { if (G.save) saveGame(); });
+  // When the app is put away it may never come back: write every layer now, including device files.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.save) saveGame({ urgent: true }); });
+  window.addEventListener('pagehide', () => { if (G.save) saveGame({ urgent: true }); });
+}
+
+/**
+ * Offline play: once the service worker controls the page, request every
+ * creature image it hasn't stored yet. Each request passes through the worker,
+ * which keeps a copy, so the whole game then works without a connection.
+ */
+function warmOfflineCache() {
+  if (!('serviceWorker' in navigator)) return;
+  const ask = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('missing-images');
+  navigator.serviceWorker.addEventListener('message', async e => {
+    if (!e.data || e.data.type !== 'missing-images') return;
+    for (const u of e.data.urls) { try { await fetch(u); } catch { /* try again next visit */ } }
+  });
+  if (navigator.serviceWorker.controller) ask();
+  else navigator.serviceWorker.addEventListener('controllerchange', ask, { once: true });
 }
 
 boot();
+warmOfflineCache();

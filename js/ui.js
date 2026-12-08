@@ -1,7 +1,7 @@
 /** Shared UI pieces: the dialog box with typewriter text, and a choice menu. */
 import { VIEW_W, VIEW_H } from './config.js';
 import { panel, text, wrapText } from './render.js';
-import { pressed, firstPressedDir } from './input.js';
+import { pressed, firstPressedDir, consumeEdges } from './input.js';
 import { pace } from './settings.js';
 import { sfx } from './audio.js';
 
@@ -27,7 +27,7 @@ export class Dialog {
   }
   /** Show pages, then a choice list on the last page. onChoice(index, label). */
   ask(pages, choices, onChoice) {
-    this.say(pages); this.choice = choices; this.choiceIndex = 0; this.onChoice = onChoice; return this;
+    this.say(pages); this.choice = choices; this.choiceIndex = 0; this.choiceReady = false; this.onChoice = onChoice; return this;
   }
   get currentFull() { return this.pages[this.page] || ''; }
   get fullLength() { return this.currentFull.length; }
@@ -42,6 +42,9 @@ export class Dialog {
       return;
     }
     if (this.choice && this.onLastPage) {
+      // The first frame the choice is on screen, drop key presses made while reading,
+      // so the cursor always starts on the first answer (e.g. "Yes").
+      if (!this.choiceReady) { this.choiceReady = true; consumeEdges(); return; }
       const d = firstPressedDir();
       if (d === 'down') { this.choiceIndex = (this.choiceIndex + 1) % this.choice.length; sfx('select'); }
       if (d === 'up') { this.choiceIndex = (this.choiceIndex - 1 + this.choice.length) % this.choice.length; sfx('select'); }

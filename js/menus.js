@@ -11,9 +11,10 @@ import { PARTY_SIZE } from './config.js';
 import {
   stats, maxHp, isFainted, displayName, labelName, xpToNext, xpProgress, healFull
 } from './creature.js';
-import { species, moveDef } from './data.js';
+import { species, moveDef, CONDITIONS } from './data.js';
 import { DB } from './data.js';
-import { saveGame } from './persist.js';
+import { MAPS } from './maps.js';
+import { saveGame, Persist, replaceSave, describeSave, fmtWhen } from './persist.js';
 import { fmtPlayTime, msUntilToggle, fmtDuration } from './clock.js';
 import { nowMs } from './state.js';
 import { SETTINGS, PACES, cyclePace, toggleSound } from './settings.js';
@@ -39,7 +40,11 @@ class StartMenu {
     else if (i === 2) this.sub = new LogScreen(() => this.sub = null);
     else if (i === 3) this.sub = new CardScreen(() => this.sub = null);
     else if (i === 4) this.sub = new OptionsScreen(() => this.sub = null);
-    else if (i === 5) { const ok = saveGame(); this.sub = new MsgScreen(ok ? 'Game saved.' : 'Save failed.', () => this.sub = null); }
+    else if (i === 5) {
+      const box = new MsgScreen('Saving...', () => this.sub = null);
+      this.sub = box;
+      saveGame({ urgent: true }).then(ok => { box.msg = ok ? 'Game saved.' : 'Save failed - try Options > Backups.'; });
+    }
     else this.onClose();
   }
   update(dt) { if (this.sub) this.sub.update(dt); else this.menu.update(dt); }
@@ -55,22 +60,47 @@ class PartyScreen {
     this.onClose = onClose; this.detail = null;
     this.rebuild();
   }
-  rebuild() {
+  /** The party list. Pick a creature for its summary, or Move it to another place (the first one leads in battle). */
+  rebuild(keep = 0) {
     const p = party();
+    const moving = this.moving;
     this.menu = new ListMenu({
-      title: 'Creatures', x: 4, y: 4, w: VIEW_W - 8,
-      items: p.length ? p.map(c => ({ label: `${labelName(c)}  Lv${c.level}  ${Math.max(0, c.hp)}/${maxHp(c)}${isFainted(c) ? ' (KO)' : ''}` })) : ['(none)'],
-      onPick: i => { if (party()[i]) this.detail = i; },
-      onCancel: () => this.onClose()
+      title: moving != null ? `Move ${p[moving].species} to which place?` : 'Creatures  (the first one leads in battle)',
+      x: 4, y: 4, w: VIEW_W - 8,
+      items: p.length ? p.map((c, i) => ({ label: `${i === moving ? '\u2195 ' : ''}${i + 1}. ${labelName(c)}  Lv${c.level}  ${Math.max(0, c.hp)}/${maxHp(c)}${isFainted(c) ? ' (KO)' : ''}` })) : ['(none)'],
+      onPick: i => {
+        if (!party()[i]) return;
+        if (moving != null) {
+          [p[moving], p[i]] = [p[i], p[moving]];
+          this.moving = null; this.rebuild(i); return;
+        }
+        this.options(i);
+      },
+      onCancel: () => { if (moving != null) { this.moving = null; this.rebuild(moving); } else this.onClose(); }
+    });
+    this.menu.index = Math.min(keep, Math.max(0, p.length - 1));
+    this.opts = null;
+  }
+  options(i) {
+    this.opts = new ListMenu({
+      x: VIEW_W - 84, y: 30, w: 80, items: ['Summary', 'Move', 'Cancel'],
+      onPick: k => {
+        this.opts = null;
+        if (k === 0) this.detail = i;
+        else if (k === 1) { this.moving = i; this.rebuild(i); }
+      },
+      onCancel: () => { this.opts = null; }
     });
   }
   update(dt) {
     if (this.detail != null) { if (pressed('b') || pressed('a')) this.detail = null; return; }
+    if (this.opts) { this.opts.update(dt); return; }
     this.menu.update(dt);
   }
   draw() {
     if (this.detail != null) { this.drawDetail(party()[this.detail]); return; }
     this.menu.draw();
+    if (this.opts) this.opts.draw();
   }
   drawDetail(c) {
     clear('#2b3a4a');
@@ -144,18 +174,91 @@ class BagScreen {
 }
 
 /* ---------------- Creature Log ---------------- */
+/** Where and when a species spawns, as short readable lines. */
+export function spawnInfo(name) {
+  const lines = [];
+  for (const [route, table] of DB.encounters) {
+    const e = table.find(x => x.species === name);
+    if (!e) continue;
+    const map = Object.values(MAPS).find(m => m.route === route);
+    const lv = e.levels.map(l => l.level);
+    const total = c => table.reduce((s, x) => s + (x.weights[c] || 0), 0);
+    const when = [];
+    for (const time of ['Day', 'Night']) {
+      const conds = CONDITIONS.filter(c => c.startsWith(time) && e.weights[c] > 0);
+      if (!conds.length) continue;
+      const weathers = conds.map(c => c.split(' ')[1]);
+      const all = conds.length === 3;
+      const pct = Math.max(...conds.map(c => Math.round(e.weights[c] / total(c) * 100)));
+      when.push(`${time}${all ? '' : ' (' + weathers.join('/') + ')'} up to ${pct || '<1'}%`);
+    }
+    lines.push({
+      where: `${map ? map.name : route}, Lv${Math.min(...lv)}${lv.length > 1 ? '-' + Math.max(...lv) : ''}`,
+      when: when.join('  \u00b7  ')
+    });
+  }
+  return lines;
+}
+
 class LogScreen {
   constructor(onClose) {
-    this.onClose = onClose; this.scroll = 0;
+    this.onClose = onClose; this.scroll = 0; this.index = 0; this.detail = null;
     this.all = [...DB.species.values()];
   }
   update() {
+    if (this.detail) { if (pressed('a') || pressed('b')) this.detail = null; return; }
     const d = firstPressedDir();
-    if (d === 'down') this.scroll = Math.min(Math.max(0, this.all.length - 10), this.scroll + 1);
-    if (d === 'up') this.scroll = Math.max(0, this.scroll - 1);
-    if (pressed('b') || pressed('a')) this.onClose();
+    const n = this.all.length;
+    if (d === 'down') this.index = Math.min(n - 1, this.index + 1);
+    if (d === 'up') this.index = Math.max(0, this.index - 1);
+    if (d === 'right') this.index = Math.min(n - 1, this.index + 10);
+    if (d === 'left') this.index = Math.max(0, this.index - 10);
+    if (d) sfx('select');
+    if (this.index < this.scroll) this.scroll = this.index;
+    if (this.index >= this.scroll + 10) this.scroll = this.index - 9;
+    if (pressed('a')) { sfx('select'); this.detail = this.all[this.index]; return; }
+    if (pressed('b')) this.onClose();
+  }
+  drawDetail(sp) {
+    clear('#20303a');
+    panel(2, 2, VIEW_W - 4, VIEW_H - 4);
+    const seen = G.save.seen[sp.name], owned = ownedSpecies().has(sp.name);
+    if (seen) drawCreatureSprite(sp.name, 8, 8, 44);
+    else { getCtx().fillStyle = '#c8ccd4'; getCtx().fillRect(12, 12, 36, 36); text('?', 30, 22, { size: 12, color: '#fff', align: 'center' }); }
+    text(seen ? sp.name : '??????', 58, 10, { size: 9 });
+    if (seen) text(`${sp.type}  \u00b7  ${['', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'][sp.rarity] || ''}  \u00b7  Stage ${sp.stage}`, 58, 23, { size: 7, color: TYPE_COLORS[sp.type] });
+    text(owned ? 'You own one' : G.save.caught[sp.name] ? 'Caught before' : seen ? 'Seen, not caught' : 'Not seen yet', 58, 33, { size: 7, color: '#556' });
+    if (seen) text(`Defeated ${defeatedCount(sp.name)}  \u00b7  Shiny odds ${(shinyChanceFor(sp.name) * 100).toFixed(1).replace('.0', '')}%`, 58, 42, { size: 7, color: '#556' });
+
+    let y = 58;
+    text('WHERE TO FIND IT', 10, y, { size: 7, color: '#2a6a9a' }); y += 10;
+    const spots = spawnInfo(sp.name);
+    if (spots.length) {
+      for (const s of spots.slice(0, 3)) {
+        text(s.where, 12, y, { size: 7 }); y += 9;
+        text(s.when, 18, y, { size: 6, color: '#556' }); y += 10;
+      }
+    } else {
+      const from = [...DB.species.values()].find(o => o.evolvesTo === sp.name);
+      if (from) text(`Not found in the wild. Evolves from ${G.save.seen[from.name] ? from.name : 'another creature'}.`, 12, y, { size: 7 });
+      else if (!sp.catchable) text('Not found in the wild. A gift from Prof. Laurel.', 12, y, { size: 7 });
+      else text('Not found in the wild in this demo.', 12, y, { size: 7 });
+      y += 12;
+    }
+    // Evolution levels are only revealed for creatures you own.
+    if (owned) {
+      y = Math.max(y + 2, 118);
+      text('EVOLUTION', 10, y, { size: 7, color: '#2a6a9a' }); y += 10;
+      const from = [...DB.species.values()].find(o => o.evolvesTo === sp.name);
+      const parts = [];
+      if (from) parts.push(`Evolves from ${from.name} at Lv${from.evolvesAt}`);
+      if (sp.evolvesTo) parts.push(`Evolves into ${sp.evolvesTo} at Lv${sp.evolvesAt}`);
+      text(parts.join('.  ') || 'Does not evolve.', 12, y, { size: 7 });
+    }
+    text('B: back', VIEW_W - 8, VIEW_H - 12, { size: 7, color: '#778', align: 'right' });
   }
   draw() {
+    if (this.detail) { this.drawDetail(this.detail); return; }
     clear('#20303a');
     panel(2, 2, VIEW_W - 4, VIEW_H - 4);
     const owned = ownedSpecies();
@@ -166,6 +269,7 @@ class LogScreen {
     rows.forEach((sp, i) => {
       const y = 25 + i * 12;
       const caught = G.save.caught[sp.name], seen = G.save.seen[sp.name];
+      if (this.scroll + i === this.index) { getCtx().fillStyle = 'rgba(72,160,232,0.18)'; getCtx().fillRect(6, y - 2, VIEW_W - 12, 12); }
       // Filled Disc = you own one now; outlined Disc = caught before but not owned now.
       if (owned.has(sp.name)) drawMiniDisc(13, y + 4, 3.5, true);
       else if (caught) drawMiniDisc(13, y + 4, 3.5, false);
@@ -181,7 +285,7 @@ class LogScreen {
     drawMiniDisc(12, VIEW_H - 9, 3, true); text('own', 18, VIEW_H - 13, { size: 6, color: '#556' });
     drawMiniDisc(44, VIEW_H - 9, 3, false); text('caught before', 50, VIEW_H - 13, { size: 6, color: '#556' });
     text('\u2605 shiny caught', 102, VIEW_H - 13, { size: 6, color: '#c08000' });
-    text('Up/Down  B: back', VIEW_W - 8, VIEW_H - 13, { size: 6, color: '#778', align: 'right' });
+    text('A: details  B: back', VIEW_W - 8, VIEW_H - 13, { size: 6, color: '#778', align: 'right' });
   }
 }
 
@@ -206,17 +310,20 @@ class CardScreen {
 
 /* ---------------- Options ---------------- */
 export class OptionsScreen {
-  constructor(onClose) { this.onClose = onClose; this.index = 0; }
+  constructor(onClose) { this.onClose = onClose; this.index = 0; this.sub = null; }
   get rows() {
     return [
       { label: 'Pace', value: PACES[SETTINGS.pace].label, act: () => cyclePace(),
         help: 'Walking, text and battle animation speed.' },
       { label: 'Sound', value: SETTINGS.sound ? 'On' : 'Off', act: () => { toggleSound(); if (SETTINGS.sound) sfx('select'); },
         help: 'Sound effects.' },
+      { label: 'Backups', value: '', act: () => { this.sub = new BackupScreen(() => { this.sub = null; }); },
+        help: 'Save files on your device, download / import, restore.' },
       { label: 'Back', value: '', act: () => this.onClose(), help: '' }
     ];
   }
-  update() {
+  update(dt) {
+    if (this.sub) { this.sub.update(dt); return; }
     const rows = this.rows;
     const d = firstPressedDir();
     if (d === 'down') { this.index = (this.index + 1) % rows.length; sfx('select'); }
@@ -226,6 +333,7 @@ export class OptionsScreen {
     if (pressed('b')) { sfx('select'); this.onClose(); }
   }
   draw() {
+    if (this.sub) { this.sub.draw(); return; }
     clear('#1a2a3a');
     panel(10, 10, VIEW_W - 20, VIEW_H - 20);
     text('OPTIONS', 20, 18, { size: 9 });
@@ -238,6 +346,128 @@ export class OptionsScreen {
     const help = this.rows[this.index].help;
     if (help) text(help, 20, VIEW_H - 34, { size: 7, color: '#666' });
     text('A / Left / Right: change    B: back', 20, VIEW_H - 22, { size: 7, color: '#888' });
+  }
+}
+
+/* ---------------- Backups ---------------- */
+/**
+ * Status of every save layer, linking device files, download / import and
+ * restoring an older copy. Import and restore reload the page afterwards so
+ * the game starts cleanly from the restored save.
+ */
+export class BackupScreen {
+  constructor(onClose) { this.onClose = onClose; this.msgT = 0; this.busy = false; this.confirm = null; this.copies = null; this.build(); }
+
+  build() {
+    const st = Persist.status();
+    const acts = [];
+    if (st.supportsFS) {
+      for (const i of [0, 1]) {
+        const f = st.files[i];
+        if (i === 1 && !st.files[0].linked) continue;
+        const name = i ? 'second save file' : 'save file';
+        if (!f.linked) acts.push([i ? 'Link a second save file' : 'Link a save file on this device', () => this.run(async () => `Linked ${await Persist.linkFile(i)}. The game now saves to it automatically.`)]);
+        else if (f.perm !== 'granted') acts.push([`Reconnect ${name}`, () => this.run(async () => (await Persist.reconnect(i)) ? 'Reconnected.' : 'Permission was not given.')]);
+        else acts.push([`Unlink ${name}`, () => this.run(async () => { await Persist.unlink(i); return 'Unlinked. The file itself is kept.'; })]);
+      }
+    }
+    acts.push(['Download a backup (.json)', () => {
+      if (!G.save) { this.flash('Start or continue a game first.'); return; }
+      Persist.download(G.save); this.flash('Backup downloaded. Keep it somewhere safe!');
+    }]);
+    acts.push(['Import a backup', () => this.run(async () => {
+      const data = await Persist.pickBackupFile();
+      this.ask(`Replace your save with: ${describeSave(data)}?`, data);
+      return null;
+    })]);
+    acts.push(['Restore an older copy', () => this.run(async () => {
+      const copies = await Persist.listCopies();
+      if (!copies.length) return 'No older copies found yet.';
+      this.showCopies(copies);
+      return null;
+    })]);
+    acts.push(['Back', () => this.onClose()]);
+    this.acts = acts;
+    this.list = new ListMenu({ x: 4, y: 70, w: VIEW_W - 8, items: acts.map(a => a[0]), onPick: k => this.acts[k][1](), onCancel: () => this.onClose() });
+  }
+
+  async run(fn) {
+    this.busy = true;
+    let msg;
+    try { msg = await fn(); }
+    catch (e) { msg = e && e.name === 'AbortError' ? 'Cancelled.' : (e && e.message) || String(e); }
+    this.busy = false;
+    if (!this.confirm && !this.copies) { const k = this.list.index; this.build(); this.list.index = Math.min(k, this.acts.length - 1); }
+    if (msg) this.flash(msg);
+  }
+
+  showCopies(copies) {
+    this.copies = copies;
+    this.list = new ListMenu({
+      title: 'Restore which copy?', x: 4, y: 4, w: VIEW_W - 8, visible: 8,
+      items: copies.map(c => ({ label: `${fmtWhen(c.data.savedAt)}  ${c.source}` })),
+      onPick: k => this.ask(`Restore ${fmtWhen(copies[k].data.savedAt)}: ${describeSave(copies[k].data)}?`, copies[k].data),
+      onCancel: () => { this.copies = null; this.build(); }
+    });
+  }
+
+  ask(question, data) {
+    this.confirm = question;
+    this.list = new ListMenu({
+      x: 4, y: 70, w: VIEW_W - 8, items: ['Cancel', 'Replace my save'],
+      onPick: k => {
+        if (k === 0) { this.confirm = null; this.copies = null; this.build(); return; }
+        this.busy = true;
+        replaceSave(data).then(() => location.reload());
+      },
+      onCancel: () => { this.confirm = null; this.copies = null; this.build(); }
+    });
+  }
+
+  flash(m) { this.msg = m; this.msgT = 3.5; }
+
+  update(dt = 1 / 60) {
+    if (this.msgT > 0) this.msgT -= dt;
+    if (this.busy) return;
+    this.list.update(dt);
+  }
+
+  draw() {
+    clear('#1a2a3a');
+    panel(2, 2, VIEW_W - 4, VIEW_H - 4);
+    if (this.copies && !this.confirm) {
+      this.list.draw();
+      const c = this.copies[this.list.index];
+      if (c) { panel(4, VIEW_H - 22, VIEW_W - 8, 18); text(describeSave(c.data), 10, VIEW_H - 17, { size: 7 }); }
+    } else {
+      const st = Persist.status();
+      text('BACKUPS', 10, 7, { size: 9 });
+      const lines = [];
+      lines.push(st.persisted ? ['Browser storage: protected from clean-up', '#2a7a4a'] : ['Browser storage: the browser may clear it', '#a06020']);
+      if (st.supportsFS) {
+        st.files.forEach((f, i) => {
+          if (i === 1 && !st.files[0].linked) return;
+          const what = i ? 'Second file' : 'Save file';
+          if (!f.linked) lines.push([`${what}: not linked`, '#556']);
+          else if (f.perm === 'granted') lines.push([`${what}: ${(f.name || '').slice(0, 30)} - auto-saving`, '#2a7a4a']);
+          else lines.push([`${what}: ${(f.name || '').slice(0, 26)} - needs Reconnect`, '#a06020']);
+        });
+        if (st.lastFileWriteAt) lines.push([`Last saved to file: ${fmtWhen(st.lastFileWriteAt)}`, '#556']);
+        if (st.lastFileError) lines.push([`File error: ${String(st.lastFileError).slice(0, 40)}`, '#b04040']);
+      } else {
+        lines.push(["This browser can't save to device files.", '#a06020']);
+        lines.push(['Download a backup now and then to keep it safe.', '#556']);
+      }
+      lines.slice(0, 5).forEach(([t, c], i) => text(t, 10, 20 + i * 9, { size: 7, color: c }));
+      if (this.confirm) {
+        panel(4, 44, VIEW_W - 8, 24);
+        text(this.confirm.slice(0, 58), 9, 48, { size: 7 });
+        if (this.confirm.length > 58) text(this.confirm.slice(58, 116), 9, 57, { size: 7 });
+      }
+      this.list.draw();
+    }
+    if (this.busy) text('Working...', VIEW_W - 10, 7, { size: 7, color: '#778', align: 'right' });
+    if (this.msgT > 0) { panel(4, VIEW_H - 24, VIEW_W - 8, 20); text(this.msg.slice(0, 60), 9, VIEW_H - 19, { size: 7 }); }
   }
 }
 

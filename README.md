@@ -36,6 +36,20 @@ Mossbrook (home) → Route 1 → Brightwater City → Route 2 → Pebblecrest (C
 
 **Shinies:** each grass spawn has a 0.5% chance to be shiny, rising to **1% once you've defeated 50** of that species and **2% after 100** (`SHINY_CHANCE` / `SHINY_TIERS` in `js/config.js`). It uses the art from `assets/shiny/` (copied from `search-and-go/shiny`, same filenames) and arrives with a sparkle and chime. Stats, moves and catch odds are identical to the normal form. A caught shiny stays shiny when it evolves, shows a ★ in the party and battle boxes, and is marked in the Creature Log.
 
+## Playing offline
+After you've opened the game once while online, it works without a connection. The service worker (`sw.js`) stores the code, the CSV data and every creature image (normal and shiny, read from `data/species.csv`). Online it always fetches fresh files first, so updates appear on a normal refresh. On a phone, *Add to Home Screen* lets you launch it like an app.
+
+## Saving and backups
+The game autosaves every 10 seconds while you walk around, after every battle, and whenever the app is put away. Menu → Save writes everything straight away. The save uses the same layered approach as Search and Go (`js/persist.js`):
+
+1. **Save files on your device** (desktop Chrome/Edge, Android Chrome): Options → Backups → *Link a save file*, plus an optional second file. The game writes them in turn, so a write that's cut off can only damage one. They survive clearing browser data.
+2. **Browser database** (IndexedDB), with the browser asked not to clear it, plus an hourly snapshot (last 6 kept).
+3. **Two alternating copies in localStorage**, a separate store from the database.
+4. **A "save exists" marker**: if the save goes missing, the title screen offers to restore the newest backup instead of starting fresh.
+5. **Download / import a `.json` backup** (Options → Backups), which works in every browser including iPhone Safari.
+
+A new game with no creatures can never overwrite a save that has progress, unless you confirm "Start a new game" or restore a backup on purpose. *Restore an older copy* lists every copy it can find (files, browser copies, snapshots) with its date, creatures, badges and play time.
+
 ## Editing the game data
 
 All creatures, moves, spawns and trainers live in editable CSVs in `data/`. Change one, refresh the page, and the game updates - there's no build step. Saved creatures re-read their move power/PP/effects from the CSV on load, so tweaks apply to existing saves too.

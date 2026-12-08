@@ -83,6 +83,7 @@ export class BattleScene {
     this.disc = null;           // { t, wobbles, caught, phase }
     this.intro = 1;             // slide-in, 1 -> 0
     this.waitT = 0; this.waitHp = null; this.waitFn = null;
+    this.lastMove = {};         // creature uid -> index of the move it used last
     enemies.forEach(e => logSeen(e.species));
 
     const foe = this.battle.active('enemy');
@@ -134,10 +135,13 @@ export class BattleScene {
         const it = this.moveInfo[k];
         if (it.pp <= 0) { this.quickMsg('No PP left for that move!', () => this.toFight()); return; }
         if (it.blocked) { this.quickMsg(`${it.name} is cooling down this turn!`, () => this.toFight()); return; }
+        this.lastMove[c.uid] = k;     // next turn the cursor starts on this move
         this.submit({ kind: 'move', index: it.idx });
       },
       onCancel: () => this.toMenu()
     });
+    const last = this.lastMove[c.uid];
+    if (last != null && last < this.moveInfo.length) this.menu.index = last;
     if (this.battle.usableMoves('player').length === 0) {
       this.quickMsg(`${c.species} has no usable moves left!`, () => this.submit({ kind: 'move', index: -1 }));
     }
@@ -518,6 +522,7 @@ export class BattleScene {
     if (this.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash * 0.6})`; ctx.fillRect(0, 0, VIEW_W, BOX_Y); }
 
     if (enemy && this.intro < 0.5) this.drawInfo(enemy, L.enemyInfo, false, this.disp.enemy);
+    if (this.kind === 'trainer' && this.intro < 0.5) this.drawTeamDiscs();
     if (player && this.intro < 0.5) this.drawInfo(player, L.playerInfo, true, this.disp.player);
 
     // Bottom area: dialog, or menus.
@@ -587,6 +592,21 @@ export class BattleScene {
     const fx = describeEffects(def) || (def.accuracy < 100 ? '' : '');
     const accTxt = def.accuracy < 100 ? `Acc ${def.accuracy}%` : '';
     text([fx, accTxt].filter(Boolean).join(', ') || '-', x + 6, BOX_Y + 30, { size: 7, color: '#555' });
+  }
+
+  /** One Disc per creature in the trainer's team; it greys out once that creature is knocked out. */
+  drawTeamDiscs() {
+    const team = this.battle.sides.enemy.party;
+    const active = this.battle.active('enemy');
+    const x0 = L.enemyInfo.x + 4, y = L.enemyInfo.y + L.enemyInfo.h + 7;
+    const ctx = getCtx();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(x0 - 3, y - 6, team.length * 11 + 4, 12);
+    team.forEach((c, i) => {
+      // The active creature only greys out once its faint has played on screen.
+      const out = isFainted(c) && (c !== active || this.shown.enemy === 0);
+      drawMiniDisc(x0 + 3 + i * 11, y, 4, !out, out);
+    });
   }
 
   drawSparkle() {

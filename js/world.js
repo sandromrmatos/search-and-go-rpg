@@ -18,7 +18,7 @@ import { DB } from './data.js';
 import { SCRIPTS } from './scripts.js';
 import { getCtx, clear, drawMap, drawCharacter, drawBuildings, nightTint, forestTint, weatherOverlay, panel, text } from './render.js';
 import { Dialog, ListMenu } from './ui.js';
-import { pressed, anyHeldDir } from './input.js';
+import { pressed, anyHeldDir, consumeEdges } from './input.js';
 import { openStartMenu, TeleportMenu } from './menus.js';
 import { pace } from './settings.js';
 import { sfx } from './audio.js';
@@ -105,6 +105,9 @@ export class World {
 
     const d = anyHeldDir();
     if (d) this.tryMove(d);
+    // Walking reads held keys, so drop the queued presses: otherwise the arrow
+    // used to walk up to someone moves the cursor of the next question or menu.
+    consumeEdges();
   }
 
   updateSeq(dt) {
@@ -157,9 +160,21 @@ export class World {
     this.checkTrainerSight();
   }
 
-  warpAllowed() {
+  warpAllowed(warp) {
     if (this.mapId === 'player_house_down' && !flag('talkedToMum') && this.tx === 4 && this.ty === 6) {
       this.say(['Mum: Not so fast! Come and talk to me before you head out.']);
+      this.bounceBack();
+      return false;
+    }
+    // Gyms only open once every trainer on the routes before them is beaten.
+    const left = (warp.requiresTrainers || []).filter(id => !flag('beat_' + id));
+    if (left.length) {
+      const names = left.map(id => { const t = DB.trainers.get(id); return t ? `${t.cls} ${t.name}` : id; });
+      sfx('bump');
+      this.say([
+        `The Gym door is locked. A sign reads: "Challengers must first defeat every trainer on ${warp.lockedRoute}."`,
+        `Still to beat: ${names.join(', ')}.`
+      ]);
       this.bounceBack();
       return false;
     }

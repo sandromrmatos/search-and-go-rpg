@@ -1,6 +1,6 @@
 Id,Name,Class,Reward,Team,Items,Intro,Defeat,After,Badge
 tomas,Tomas,Rookie,20,Antheara East:3|Batakaze:3,,I just caught these two. Let's see if they're any good!,Aw... they need more training.,Pebblecrest is past the next stretch of grass. There's a gym there!,
-mila,Mila,Picnicker,30,Floonleef:4|Rosbud:4,,Sunny days are for picnics and battles!,My picnic is ruined!,Wind moves hit Celestial creatures hard. Mine learned that the hard way.,
+mila,Mila,Picnicker,30,Floonleef:4|Rosbud:4|Faeclover:4,Faeclover:4,,Sunny days are for picnics and battles!,My picnic is ruined!,Wind moves hit Celestial creatures hard. Mine learned that the hard way.,
 joel,Joel,Tinkerer,45,Struto:5|Antheara North:5,,My Struto runs on pure engineering.,Back to the workshop...,Mechanic moves crush Neutral creatures. Remember that at the gym.,
 bram,Bram,Gym Leader,150,Antheara East:7|Antheara North:7|Antheara West:7|Antheara South:7,Potion:1,Four directions; one colony. Show me you can stand against all of them.,The colony bows to you. You've earned this.,Every Antheara covers for the others. Find the gap and you win.,Colony
 dale,Dale,Hiker,50,Antheara North:8|Minkpaw:8,,I climb these hills every day. Let's see how tough you are!,Phew... you've got stamina.,Minkpaw evolves into Furstream at level 16. Worth the wait.,
