@@ -20,6 +20,8 @@ function upsides(m) {
     if (e.kind === 'drain') u.add('drain');
     if (e.kind === 'high_crit') u.add('high crit');
     if (e.kind === 'debuff_target' && isDamaging(m)) u.add('debuff chance');
+    if (e.kind === 'buff_self' && isDamaging(m)) u.add('self buff');
+    if (e.kind === 'inflict' && isDamaging(m)) u.add('status chance');
   }
   return u;
 }

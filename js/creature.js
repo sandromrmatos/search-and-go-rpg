@@ -29,7 +29,20 @@ export function createCreature(speciesName, level, rng = Math.random, { shiny = 
 }
 
 export const speciesOf = c => species(c.species);
-export const stats = c => statsAt(speciesOf(c), c.level, c.statMod);
+export const stats = c => {
+  const s = statsAt(speciesOf(c), c.level, c.statMod);
+  if (c.hpMult) s.hp = Math.round(s.hp * c.hpMult);   // raid bosses
+  return s;
+};
+
+/** A raid boss: the species at `level` with HP multiplied and set moves. */
+export function createRaidBoss(raid) {
+  const c = createCreature(raid.species, raid.level);
+  c.hpMult = raid.hpMult;
+  if (raid.moves.length) c.moves = raid.moves.slice(0, MAX_MOVES).map(name => ({ name, pp: moveDef(raid.species, name)?.pp ?? 1 }));
+  c.hp = stats(c).hp;
+  return c;
+}
 export const maxHp = c => stats(c).hp;
 export const isFainted = c => c.hp <= 0;
 export const displayName = c => c.species;

@@ -7,13 +7,16 @@
  * (fetch) and in Node (fs) for tools/validate.mjs and tools/sim.mjs.
  */
 import { parseCSV, parsePct, parseIntOr } from './csv.js';
-import { TYPES, STRUGGLE } from './config.js';
+import { TYPES, STRUGGLE, STATUS_NAMES } from './config.js';
 
 export const DB = {
   species: new Map(),     // name -> species
   families: new Map(),    // family -> { name, members: [species], learnset: [move rows] }
   encounters: new Map(),  // route id -> [{ species, levels:[{level, weight}], weights:{cond: n} }]
   trainers: new Map(),    // id -> trainer
+  abilities: new Map(),   // family -> { name, effects: [...], description }
+  raids: new Map(),       // id -> raid boss
+  heldItems: new Map(),   // id -> held item
   warnings: []
 };
 
@@ -22,8 +25,10 @@ export const CONDITIONS = ['Day Sunny', 'Day Cloudy', 'Day Rain', 'Night Clear',
 const EFFECT_KINDS = {
   'buff self': 'buff_self', 'debuff target': 'debuff_target', 'self debuff': 'self_debuff',
   'recoil': 'recoil', 'drain': 'drain', 'cooldown': 'cooldown', 'recharge': 'recharge',
-  'charge': 'charge', 'high crit': 'high_crit', 'guard': 'guard', 'heal self': 'heal_self'
+  'charge': 'charge', 'high crit': 'high_crit', 'guard': 'guard', 'heal self': 'heal_self',
+  'inflict': 'inflict'
 };
+const statusName = v => STATUS_NAMES.find(s => s.toLowerCase() === String(v || '').trim().toLowerCase()) || null;
 const STAT_NAMES = { attack: 'attack', atk: 'attack', defence: 'defence', defense: 'defence', def: 'defence', speed: 'speed', spd: 'speed' };
 const STAT_EFFECTS = new Set(['buff_self', 'debuff_target', 'self_debuff']);
 
@@ -43,6 +48,14 @@ function parseEffect(row, n, file) {
   const kind = EFFECT_KINDS[raw.toLowerCase().replace(/[_-]/g, ' ').trim()];
   if (!kind) { warn(file, row._line, `unknown effect "${raw}" on ${row.Move}`); return null; }
   const fx = { kind };
+  if (kind === 'inflict') {
+    // The "Stat" column holds the status condition's name.
+    fx.status = statusName(row[`Effect ${n} Stat`]);
+    if (!fx.status) { warn(file, row._line, `${row.Move}: "${row[`Effect ${n} Stat`]}" isn't a status condition (${STATUS_NAMES.join(', ')})`); return null; }
+    fx.chance = parsePct(row[`Effect ${n} Chance`], 1);
+    fx.value = 0;
+    return fx;
+  }
   const statRaw = (row[`Effect ${n} Stat`] || '').toLowerCase();
   if (STAT_EFFECTS.has(kind)) {
     fx.stat = STAT_NAMES[statRaw];
@@ -186,17 +199,134 @@ function loadTrainers(text) {
   }
 }
 
+/* ---------------- Abilities (data/abilities.csv) ---------------- */
+const ABILITY_EFFECTS = {
+  'deal damage': 'deal', 'take damage': 'take', 'stat boost': 'stat_boost',
+  'stat after attack': 'stat_after_attack', 'stat after first hit': 'stat_after_first_hit',
+  'heal end of turn': 'heal_end_turn', 'heal on move': 'heal_on_move',
+  'crit chance': 'crit_chance', 'crit immune': 'crit_immune', 'crit damage': 'crit_damage',
+  'inflict on hit': 'inflict_on_hit', 'status immune': 'status_immune',
+  'faint damage': 'faint_damage', 'stat end of turn': 'stat_end_turn'
+};
+const WEATHERS = { clear: 'Clear', sunny: 'Clear', cloudy: 'Cloudy', rain: 'Rain', rainy: 'Rain' };
+const list = v => (v || '').split(/[|;/]/).map(s => s.trim()).filter(Boolean);
+
+function loadAbilities(text) {
+  const file = 'abilities.csv';
+  for (const r of parseCSV(text)) {
+    if (!r.Family || !r.Effect) continue;
+    const fam = DB.families.get(r.Family);
+    if (!fam) { warn(file, r._line, `unknown family "${r.Family}"`); continue; }
+    const kind = ABILITY_EFFECTS[r.Effect.toLowerCase().trim()];
+    if (!kind) { warn(file, r._line, `unknown effect "${r.Effect}"`); continue; }
+    const types = (v, col) => list(v).map(t => {
+      const hit = TYPES.find(x => x.toLowerCase() === t.toLowerCase());
+      if (!hit) warn(file, r._line, `unknown type "${t}" in ${col}`);
+      return hit;
+    }).filter(Boolean);
+    const weather = r.Weather ? WEATHERS[r.Weather.toLowerCase().trim()] : null;
+    if (r.Weather && !weather) warn(file, r._line, `unknown weather "${r.Weather}" (use Clear, Cloudy or Rain)`);
+    const time = r.Time ? (/^night$/i.test(r.Time.trim()) ? 'Night' : /^day$/i.test(r.Time.trim()) ? 'Day' : null) : null;
+    if (r.Time && !time) warn(file, r._line, `unknown time "${r.Time}" (use Day or Night)`);
+    const stat = r.Stat ? STAT_NAMES[r.Stat.toLowerCase().trim()] : null;
+    if (['stat_boost', 'stat_after_attack', 'stat_after_first_hit', 'stat_end_turn'].includes(kind) && !stat) {
+      warn(file, r._line, `${r.Ability} needs a Stat (Attack, Defence or Speed)`); continue;
+    }
+    const status = r.Status ? statusName(r.Status) : null;
+    if (kind === 'inflict_on_hit' && !status) { warn(file, r._line, `${r.Ability} needs a Status (${STATUS_NAMES.join(', ')})`); continue; }
+    const value = parsePct(r.Value, 0);
+    const fx = {
+      kind, value, stat, status,
+      chance: r.Chance ? parsePct(r.Chance, 1) : 1,
+      foeMinHp: r['Foe Min HP'] ? parsePct(r['Foe Min HP'], 0) : 0,
+      maxHp: r['Max HP'] ? parsePct(r['Max HP'], 1) : 1,
+      moveTypes: types(r['Move Type'], 'Move Type'),
+      attackerTypes: types(r['Attacker Type'], 'Attacker Type'),
+      targetTypes: types(r['Target Type'], 'Target Type'),
+      weather, time,
+      minHp: r['Min HP'] ? parsePct(r['Min HP'], 0) : 0,
+      text: (r.Description || '')
+        .replace(/\{value\}/gi, `${Math.round(Math.abs(value) * 100)}%`)
+        .replace(/\{chance\}/gi, `${Math.round((r.Chance ? parsePct(r.Chance, 1) : 1) * 100)}%`)
+    };
+    if (!DB.abilities.has(fam.name)) DB.abilities.set(fam.name, { name: r.Ability || 'Ability', effects: [] });
+    const ab = DB.abilities.get(fam.name);
+    ab.effects.push(fx);
+  }
+  for (const ab of DB.abilities.values()) ab.description = ab.effects.map(e => e.text).filter(Boolean).join(' ');
+}
+
+/** The ability of a species' family, or null. */
+export function abilityOf(speciesName) {
+  const sp = DB.species.get(speciesName);
+  return (sp && DB.abilities.get(sp.family)) || null;
+}
+
+/* ---------------- Held items (data/helditems.csv) ---------------- */
+const HELD_EFFECTS = {
+  'heal below hp': 'heal_below', 'cure status': 'cure_status', 'survive at full hp': 'survive_full',
+  'stat boost': 'stat_boost', 'ko debuff': 'ko_debuff', 'mirror debuff': 'mirror_debuff', 'heal bonus': 'heal_bonus'
+};
+function loadHeldItems(text) {
+  const file = 'helditems.csv';
+  for (const r of parseCSV(text)) {
+    if (!r.Id) continue;
+    const effect = HELD_EFFECTS[(r.Effect || '').toLowerCase().trim()];
+    if (!effect) { warn(file, r._line, `unknown effect "${r.Effect}"`); continue; }
+    const type = r.Type ? TYPES.find(t => t.toLowerCase() === r.Type.trim().toLowerCase()) : null;
+    if (r.Type && !type) warn(file, r._line, `unknown type "${r.Type}"`);
+    const stats = list(r.Stat).map(s => STAT_NAMES[s.toLowerCase()]).filter(Boolean);
+    if (['stat_boost', 'ko_debuff'].includes(effect) && !stats.length) { warn(file, r._line, `${r.Name} needs a Stat`); continue; }
+    const value = parsePct(r.Value, 0), trigger = parsePct(r['Trigger HP'], 0.5);
+    DB.heldItems.set(r.Id, {
+      id: r.Id, name: r.Name || r.Id, consumable: /^(yes|true|1)$/i.test(r.Consumable || ''),
+      type, effect, value, stats, trigger, image: r.Image || '',
+      description: (r.Description || '').replace(/\{value\}/gi, `${Math.round(value * 100)}%`).replace(/\{trigger\}/gi, `${Math.round(trigger * 100)}%`)
+    });
+  }
+}
+export const heldItem = id => (id && DB.heldItems.get(id)) || null;
+/** Whether a creature of this species may hold the item (type-restricted items). */
+export const canHold = (speciesName, id) => { const it = heldItem(id), sp = DB.species.get(speciesName); return !!(it && sp && (!it.type || it.type === sp.type)); };
+
+/* ---------------- Raids (data/raids.csv) ---------------- */
+function loadRaids(text) {
+  const file = 'raids.csv';
+  for (const r of parseCSV(text)) {
+    if (!r.Id) continue;
+    if (!DB.species.has(r.Species)) { warn(file, r._line, `unknown species "${r.Species}"`); continue; }
+    const fam = familyOf(DB.species.get(r.Species));
+    const moves = list(r.Moves).filter(m => {
+      if (fam.learnset.some(x => x.name === m)) return true;
+      warn(file, r._line, `${r.Species} has no move "${m}" in learnsets.csv`); return false;
+    });
+    DB.raids.set(r.Id, {
+      id: r.Id, species: r.Species, level: parseIntOr(r.Level, 25),
+      hpMult: parseFloat(r['HP Multiplier']) || 3,
+      catchChance: parsePct(r['Catch Chance'], 0.3),
+      moves, place: r.Place || '', intro: r.Intro || ''
+    });
+  }
+}
+export const raidForSpecies = name => [...DB.raids.values()].find(r => r.species === name) || null;
+
 export async function loadDB(readText) {
-  DB.species.clear(); DB.families.clear(); DB.encounters.clear(); DB.trainers.clear();
+  DB.species.clear(); DB.families.clear(); DB.encounters.clear(); DB.trainers.clear(); DB.abilities.clear(); DB.raids.clear(); DB.heldItems.clear();
   DB.warnings.length = 0;
-  const [sp, ls, en, tr] = await Promise.all([
+  const [sp, ls, en, tr, ab, ra, hi] = await Promise.all([
     readText('data/species.csv'), readText('data/learnsets.csv'),
-    readText('data/encounters.csv'), readText('data/trainers.csv')
+    readText('data/encounters.csv'), readText('data/trainers.csv'),
+    readText('data/abilities.csv').catch(() => ''),
+    readText('data/raids.csv').catch(() => ''),
+    readText('data/helditems.csv').catch(() => '')
   ]);
+  loadHeldItems(hi);
   loadSpecies(sp);
   loadLearnsets(ls);
   loadEncounters(en);
   loadTrainers(tr);
+  loadAbilities(ab);
+  loadRaids(ra);
   return DB;
 }
 

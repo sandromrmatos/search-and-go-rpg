@@ -7,15 +7,15 @@
  * Also handles what happens around a battle: catching, coins, XP, level-ups,
  * learning moves and evolving. Calls onEnd(result) when finished.
  */
-import { VIEW_W, VIEW_H, ITEMS, MAX_MOVES, TYPE_COLORS } from './config.js';
+import { VIEW_W, VIEW_H, ITEMS, MAX_MOVES, TYPE_COLORS, STATUS_CONDITIONS, HELD_DROP } from './config.js';
 import { Battle } from './battle.js';
 import {
   maxHp, isFainted, displayName, xpProgress,
   canLevelUp, levelUp, knows, learnMove, evolutionTarget, evolve
 } from './creature.js';
-import { species, moveDef, movesOnEvolution } from './data.js';
+import { species, moveDef, movesOnEvolution, DB, heldItem } from './data.js';
 import { effectiveness } from './formulas.js';
-import { G, party, bagCount, useItem, addCoins, payCoins, loseWildPenalty, addCaught, logSeen, logCaught, partyAlive, recordDefeat } from './state.js';
+import { G, party, bagCount, useItem, addCoins, payCoins, loseWildPenalty, addCaught, logSeen, logCaught, partyAlive, recordDefeat, defeatedCount, addItem } from './state.js';
 import { getCtx, clear, panel, text, drawCreatureSprite, wrapText, drawMiniDisc, measure } from './render.js';
 import { Dialog, ListMenu, BOX_H } from './ui.js';
 import { pace } from './settings.js';
@@ -27,7 +27,7 @@ const BOX_Y = VIEW_H - BOX_H;
 
 // Layout (logical pixels).
 const L = {
-  enemyInfo: { x: 6, y: 6, w: 112, h: 30 },
+  enemyInfo: { x: 6, y: 6, w: 112, h: 35 },
   enemySprite: { x: 152, y: 4, size: 62 },
   enemyBase: { x: 183, y: 64, rx: 36, ry: 8 },
   playerSprite: { x: 16, y: 50, size: 64 },
@@ -56,16 +56,30 @@ function describeEffects(def) {
       case 'charge': parts.push('Charge turn'); break;
       case 'guard': parts.push('Guard'); break;
       case 'heal_self': parts.push(`Heal ${pct}%`); break;
+      case 'inflict': parts.push(`${chance}${e.status}`); break;
     }
   }
   return parts.join(', ');
 }
 
+/**
+ * Held item drop for a wild creature that was just defeated. Only once you've
+ * already defeated HELD_DROP.after of that species. Returns an item id or null.
+ */
+export function rollHeldDrop(speciesName, rng = Math.random) {
+  if (defeatedCount(speciesName) < HELD_DROP.after) return null;
+  const all = [...DB.heldItems.values()];
+  const r = rng();
+  const pool = r < HELD_DROP.permanent ? all.filter(i => !i.consumable)
+    : r < HELD_DROP.permanent + HELD_DROP.consumable ? all.filter(i => i.consumable) : [];
+  return pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
+}
+
 export class BattleScene {
-  constructor({ enemies, kind, trainer = null, onEnd }) {
+  constructor({ enemies, kind, trainer = null, onEnd, field = null, raid = null }) {
     this.onEnd = onEnd;
-    this.battle = new Battle({ party: party(), enemies, kind, trainer, playerName: G.save.playerName });
-    this.kind = kind; this.trainer = trainer;
+    this.battle = new Battle({ party: party(), enemies, kind, trainer, playerName: G.save.playerName, field });
+    this.kind = kind; this.trainer = trainer; this.raid = raid;
     this.dialog = new Dialog();
     this.queue = [];
     this.phase = PH.MSG;
@@ -90,6 +104,8 @@ export class BattleScene {
     const e = foe.species, p = this.battle.active('player').species;
     const lines = kind === 'trainer'
       ? [`${trainer.cls} ${trainer.name} wants to battle!`, `${trainer.cls} ${trainer.name} sent out ${e}!`, `Go, ${p}!`]
+      : kind === 'raid'
+        ? [raid.intro || `The raid boss ${e} appeared!`, `It's a raid boss - its HP is ${raid.hpMult}x normal! Knock it out, then catch it.`, `Go, ${p}!`]
       : foe.shiny
         ? [`A wild ${e} appeared!`, `Whoa... it's sparkling! It's a SHINY ${e}!`, `Go, ${p}!`]
         : [`A wild ${e} appeared!`, `Go, ${p}!`];
@@ -125,16 +141,23 @@ export class BattleScene {
     this.enemyType = species(this.battle.active('enemy').species).type;
     this.moveInfo = c.moves.map((m, idx) => ({
       name: m.name, idx, pp: m.pp, def: moveDef(c.species, m.name),
-      blocked: this.battle.isMoveBlocked('player', m.name)
+      blocked: this.battle.blockReason('player', idx)
     }));
+    const why = {
+      pp: () => 'No PP left for that move!',
+      cooldown: n => `${n} is cooling down this turn!`,
+      Loop: () => `${c.species} is in a Loop - it has to repeat the same move!`,
+      Disorient: () => `${c.species} is Disoriented and can't use its 4th move!`,
+      Lock: () => `${c.species} is Locked and can't raise its own stats!`,
+      Rust: () => `${c.species} is Rusted and can't lower the foe's stats!`
+    };
     this.phase = PH.FIGHT;
     this.menu = new ListMenu({
       x: 0, y: BOX_Y, w: 150, h: BOX_H, columns: 2,
-      items: this.moveInfo.map(it => ({ label: it.name, disabled: it.pp <= 0 || it.blocked })),
+      items: this.moveInfo.map(it => ({ label: it.name, disabled: !!it.blocked })),
       onPick: k => {
         const it = this.moveInfo[k];
-        if (it.pp <= 0) { this.quickMsg('No PP left for that move!', () => this.toFight()); return; }
-        if (it.blocked) { this.quickMsg(`${it.name} is cooling down this turn!`, () => this.toFight()); return; }
+        if (it.blocked) { this.quickMsg((why[it.blocked] || (() => "That move can't be used right now!"))(it.name), () => this.toFight()); return; }
         this.lastMove[c.uid] = k;     // next turn the cursor starts on this move
         this.submit({ kind: 'move', index: it.idx });
       },
@@ -161,6 +184,7 @@ export class BattleScene {
   useBagItem(id) {
     if (id === 'disc') {
       if (this.kind === 'trainer') { this.quickMsg("You can't catch another trainer's creature!", () => this.toMenu()); return; }
+      if (this.kind === 'raid') { this.quickMsg("It's far too strong to catch now! Knock it out first.", () => this.toMenu()); return; }
       useItem('disc');
       this.submit({ kind: 'disc' });
       return;
@@ -219,8 +243,13 @@ export class BattleScene {
     if (isFainted(this.battle.active('enemy'))) {
       const foe = this.battle.active('enemy');
       this.counted = this.counted || new Set();
-      if (!this.counted.has(foe.uid)) { this.counted.add(foe.uid); recordDefeat(foe.species); }
+      if (!this.counted.has(foe.uid)) {
+        this.counted.add(foe.uid);
+        if (this.kind === 'wild') this.drop = rollHeldDrop(foe.species);   // before counting this defeat
+        recordDefeat(foe.species);
+      }
       this.grantXp(() => {
+        if (this.kind === 'raid') { this.raidCatch(); return; }
         if (this.kind !== 'trainer') { this.win(); return; }
         const next = this.battle.nextEnemy();
         if (!next) { this.win(); return; }
@@ -244,6 +273,52 @@ export class BattleScene {
       this.toParty(true); return;
     }
     this.toMenu();
+  }
+
+  /* ---------------- raid catch phase ---------------- */
+  /**
+   * The boss is knocked out and too exhausted to fight back. Each Disc has the
+   * raid's catch chance (raids.csv). Running out of Discs, or leaving, sends it
+   * back into its crystal so the raid can be tried again.
+   */
+  raidCatch(first = true) {
+    const boss = this.battle.active('enemy');
+    this.faint.enemy = 0;               // show it again, exhausted
+    this.exhausted = true;
+    const n = bagCount('disc');
+    const pages = first ? [`${boss.species} is exhausted! Now's your chance - throw Discs!`] : [];
+    if (n <= 0) {
+      this.dialog.say([...pages, "You're out of Discs!", `${boss.species} recovered and flew back into its crystal...`], () => this.finish('raid-escaped'));
+      return;
+    }
+    const ask = () => {
+      this.phase = PH.MENU;
+      this.menu = new ListMenu({
+        title: `Discs left: ${n}`, x: 120, y: BOX_Y - 12, w: VIEW_W - 120,
+        items: ['Throw a Disc', 'Leave'], cancelable: false,
+        onPick: k => {
+          this.menu = null;
+          if (k === 1) { this.dialog.say(`You left. ${boss.species} returned to its crystal.`, () => this.finish('raid-escaped')); return; }
+          useItem('disc');
+          const caught = Math.random() < this.raid.catchChance;
+          const wobbles = caught ? 3 : Math.min(2, Math.floor(this.raid.catchChance * 3 + Math.random()));
+          this.phase = PH.MSG;
+          this.queue = [
+            { t: 'text', text: `${G.save.playerName} threw a Disc!` },
+            { t: 'disc', wobbles, caught },
+            { t: 'text', text: caught ? `Gotcha! ${boss.species} was caught!` : ['It broke free!', 'So close!', 'Argh! It escaped the Disc!'][Math.floor(Math.random() * 3)] }
+          ];
+          this.playQueue(() => {
+            if (!caught) { this.disc = null; this.raidCatch(false); return; }
+            delete boss.hpMult;
+            boss.hp = maxHp(boss);
+            this.battle.outcome = 'caught';
+            this.onCaught();
+          });
+        }
+      });
+    };
+    if (pages.length) this.dialog.say(pages, ask); else ask();
   }
 
   /* ---------------- outcomes ---------------- */
@@ -345,6 +420,11 @@ export class BattleScene {
       addCoins(this.trainer.reward);
       const pages = [`You defeated ${this.trainer.cls} ${this.trainer.name}!`, `${this.trainer.name}: ${this.trainer.defeat}`, `You got ${this.trainer.reward} coins for winning!`];
       this.dialog.say(pages, () => this.finish('trainer-win'));
+    } else if (this.drop) {
+      const it = heldItem(this.drop);
+      addItem(this.drop, 1);
+      sfx('caught');
+      this.dialog.say([`The wild ${this.battle.active('enemy').species} dropped something!`, `You found a ${it.name}! (${it.consumable ? 'single use' : 'held item'} - give it to a creature from the Bag.)`], () => this.finish('win'));
     } else this.finish('win');
   }
 
@@ -354,6 +434,9 @@ export class BattleScene {
     if (this.kind === 'trainer') {
       const paid = payCoins(this.trainer.reward);
       pages = [`${G.save.playerName} is out of creatures that can fight!`, `${G.save.playerName} paid ${paid} coins to ${this.trainer.name}...`, '...and hurried back to safety.'];
+    } else if (this.kind === 'raid') {
+      // No coin penalty for a raid: the boss just returns to its crystal.
+      pages = [`${G.save.playerName} has no creatures left that can fight!`, `${this.battle.active('enemy').species} returned to its crystal.`, `${G.save.playerName} hurried back to safety...`];
     } else {
       const lost = loseWildPenalty();
       pages = [`${G.save.playerName} has no creatures left that can fight!`, `${G.save.playerName} dropped ${lost} coins in the panic...`, '...and hurried back to safety.'];
@@ -523,6 +606,10 @@ export class BattleScene {
 
     if (enemy && this.intro < 0.5) this.drawInfo(enemy, L.enemyInfo, false, this.disp.enemy);
     if (this.kind === 'trainer' && this.intro < 0.5) this.drawTeamDiscs();
+    // The conditions some abilities depend on.
+    const f = this.battle.field;
+    const chip = `${f.night ? 'Night' : 'Day'}${f.weather ? ' \u00b7 ' + f.weather : ' \u00b7 Indoors'}`;
+    text(chip, VIEW_W - 4, 2, { size: 6, color: '#3a4a60', align: 'right' });
     if (player && this.intro < 0.5) this.drawInfo(player, L.playerInfo, true, this.disp.player);
 
     // Bottom area: dialog, or menus.
@@ -563,6 +650,17 @@ export class BattleScene {
     ctx.fillStyle = '#e8e8e8'; ctx.fillRect(barX, barY, barW, 4);
     ctx.fillStyle = pct > 0.5 ? '#3cc05a' : pct > 0.2 ? '#e8b830' : '#e04848';
     ctx.fillRect(barX, barY, barW * pct, 4);
+    // Status condition tags (purple, like Search and Go).
+    const st = this.battle.statusOf(isPlayer ? 'player' : 'enemy');
+    let tx = box.x + 8;
+    for (const name of Object.keys(st)) {
+      const label = STATUS_CONDITIONS[name]?.short || name;
+      const w = measure(label, 6) + 4;
+      ctx.fillStyle = '#8a4fc0'; ctx.fillRect(tx, box.y + 24, w, 8);
+      text(label, tx + 2, box.y + 25, { size: 6, color: '#fff' });
+      tx += w + 2;
+    }
+    if (!isPlayer && this.kind === 'raid') text('RAID BOSS', box.x + box.w - 7, box.y + 24, { size: 6, color: '#b04040', align: 'right' });
     if (isPlayer) {
       text(`${Math.ceil(Math.max(0, dispHp))} / ${maxHp(c)}`, box.x + box.w - 7, box.y + 25, { size: 8, align: 'right' });
       // XP bar along the bottom

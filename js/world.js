@@ -10,13 +10,13 @@ import { TILE, VIEW_W, VIEW_H, ENCOUNTER_RATE, ENCOUNTER_GRACE_STEPS, ITEMS, SHO
 import { MAPS, mapTile, isSolid, mapWidth, mapHeight, TILE_GRASS, TILE_LEDGE } from './maps.js';
 import {
   G, flag, setFlag, isNightNow, weatherNow, conditionNow,
-  giveCreature, healParty, addItem, addCoins, setRespawn, blackout, party, shinyChanceFor
+  giveCreature, healParty, addItem, addCoins, setRespawn, blackout, party, shinyChanceFor, partyAlive
 } from './state.js';
 import { rollEncounter } from './formulas.js';
-import { createCreature, isFainted } from './creature.js';
+import { createCreature, createRaidBoss, isFainted } from './creature.js';
 import { DB } from './data.js';
 import { SCRIPTS } from './scripts.js';
-import { getCtx, clear, drawMap, drawCharacter, drawBuildings, nightTint, forestTint, weatherOverlay, panel, text } from './render.js';
+import { getCtx, clear, drawMap, drawCharacter, drawBuildings, nightTint, forestTint, weatherOverlay, panel, text, drawCreatureSprite } from './render.js';
 import { Dialog, ListMenu } from './ui.js';
 import { pressed, anyHeldDir, consumeEdges } from './input.js';
 import { openStartMenu, TeleportMenu } from './menus.js';
@@ -55,6 +55,36 @@ export class World {
     G.save.map = id; G.save.x = tx; G.save.y = ty; G.save.dir = dir;
     // Entering any Creature Center makes it the place you wake up after a loss.
     if (MAPS[id].isCenter) setRespawn(id, 4, 4);
+  }
+
+  /** Weather and time for battle abilities. Indoors there's no weather. */
+  field() {
+    const w = weatherNow();
+    return { weather: this.map.indoor ? null : (w === 'Sunny' ? 'Clear' : w), night: isNightNow() };
+  }
+
+  /** Raid battle against a boss from raids.csv. Once caught it can't be fought again. */
+  startRaid(id) {
+    const raid = DB.raids.get(id);
+    if (!raid) return;
+    if (!partyAlive()) { this.say(["Your creatures can't fight! Heal them at the Creature Center first."]); return; }
+    this.busy = true;
+    sfx('encounter');
+    this.seq = {
+      kind: 'encounter', t: 0, dur: 2.0,
+      done: () => {
+        const boss = createRaidBoss(raid);
+        this.game.startBattle({ enemies: [boss], kind: 'raid', raid, field: this.field() }, result => {
+          if (result === 'caught') {
+            setFlag('raid_' + raid.id);
+            this.busy = false;
+            this.say([`${raid.species} is yours! The crystal's light fades...`]);
+            return;
+          }
+          this.afterBattle(result);
+        });
+      }
+    };
   }
 
   openTeleport(cb) {
@@ -221,7 +251,7 @@ export class World {
       kind: 'encounter', t: 0, dur: ENCOUNTER_SEC,
       done: () => {
         const enemy = createCreature(roll.species, roll.level, Math.random, { shiny });
-        this.game.startBattle({ enemies: [enemy], kind: 'wild' }, result => this.afterBattle(result));
+        this.game.startBattle({ enemies: [enemy], kind: 'wild', field: this.field() }, result => this.afterBattle(result));
       }
     };
   }
@@ -284,7 +314,7 @@ export class World {
     this.say([`${t.cls} ${t.name}: ${t.intro}`], () => {
       this.busy = true;
       const enemies = t.team.map(m => createCreature(m.species, m.level));
-      this.game.startBattle({ enemies, kind: 'trainer', trainer: t }, result => {
+      this.game.startBattle({ enemies, kind: 'trainer', trainer: t, field: this.field() }, result => {
         if (result === 'trainer-win') {
           setFlag('beat_' + npc.trainer);
           if (t.badge) {
@@ -330,6 +360,14 @@ export class World {
     clear(this.map.indoor ? '#101018' : '#4a7a3a');
     drawMap(this.map, cx, cy, this.time * 60);
     drawBuildings(this.map, cx, cy, !this.map.indoor && isNightNow());
+    // A raid boss hovers in its crystal until it's caught.
+    if (this.map.raid && !flag('raid_' + this.map.raid)) {
+      const raid = DB.raids.get(this.map.raid);
+      if (raid) {
+        const bob = Math.sin(this.time * 2) * 2;
+        drawCreatureSprite(raid.species, 4 * TILE - cx - 4, 1 * TILE - cy - 6 + bob, 56, false, 0.8 + 0.2 * Math.sin(this.time * 3));
+      }
+    }
 
     for (const npc of this.map.npcs || []) {
       const p = this.npcPos(npc);

@@ -31,6 +31,21 @@ export const PARTY_SIZE = 6;
 export const TRAINER_XP_MULT = 1.5;
 export const STRUGGLE = { name: 'Struggle', type: 'Neutral', power: 30, hits: 1, accuracy: 100, pp: 1, priority: 0, effects: [{ kind: 'recoil', value: 0.25 }] };
 
+/* ---- Status conditions (same set as Search and Go) ----
+   A move or ability gives one to the opponent. It stays until the creature
+   faints or the battle ends (Iced and Loop wear off after `turns`). A creature
+   can carry several different ones; the same one twice does nothing. */
+export const STATUS_CONDITIONS = {
+  Hallucination: { short: 'HALLU', chance: 0.25, blurb: '25% chance each turn that its attack hits itself instead.' },
+  Lock:          { short: 'LOCK', blurb: "Can't use moves that raise its own stats." },
+  Rust:          { short: 'RUST', blurb: "Can't use moves that lower the opponent's stats." },
+  Flux:          { short: 'FLUX', chance: 0.25, blurb: "25% chance each turn that it can't move." },
+  Loop:          { short: 'LOOP', turns: 3, blurb: 'Has to repeat the same move for 3 turns.' },
+  Iced:          { short: 'ICED', turns: 3, blurb: 'Its Speed counts as 1 for 3 turns.' },
+  Disorient:     { short: 'DISOR', blurb: "Can't use its 4th move." }
+};
+export const STATUS_NAMES = Object.keys(STATUS_CONDITIONS);
+
 /* ---- Buff / debuff caps by learn level (plan 5.3) ---- */
 export function buffCapForLevel(level) {
   if (level <= 20) return 0.25;
@@ -53,6 +68,9 @@ export const CATCH_CAP = 0.95;
 /* ---- World ---- */
 export const ENCOUNTER_RATE = 0.10;      // per step onto tall grass
 export const SHINY_CHANCE = 0.005;       // 0.5% of grass spawns are shiny (looks different, same stats)
+/** Held item drops: once you've defeated `after` of a species in the wild, every further
+    defeat of it has these chances to drop a held item (from data/helditems.csv). */
+export const HELD_DROP = { after: 50, permanent: 0.02, consumable: 0.10 };
 /** Shiny odds per species rise as you defeat more of that species (highest tier first). */
 export const SHINY_TIERS = [{ defeated: 100, chance: 0.02 }, { defeated: 50, chance: 0.01 }];
 export const ENCOUNTER_GRACE_STEPS = 3;  // no encounters for this many grass steps after a battle / entering a route

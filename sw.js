@@ -4,7 +4,7 @@
    sync with the CSV. While online it always fetches fresh files first (so
    edits show up on a normal refresh) and falls back to the cache offline.
    Bumping CACHE replaces the old copy. */
-const CACHE = 'sag-rpg-v0_8';
+const CACHE = 'sag-rpg-v0_11';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -13,7 +13,10 @@ const CORE = [
   './js/clock.js', './js/state.js', './js/persist.js', './js/maps.js', './js/render.js',
   './js/sprites.js', './js/input.js', './js/ui.js', './js/world.js', './js/menus.js', './js/scripts.js',
   './js/settings.js', './js/audio.js',
-  './data/species.csv', './data/learnsets.csv', './data/encounters.csv', './data/trainers.csv'
+  './data/species.csv', './data/learnsets.csv', './data/encounters.csv', './data/trainers.csv',
+  './data/abilities.csv', './data/raids.csv', './data/helditems.csv',
+  './assets/items/growth_crystal.png', './assets/items/miracle_coin.png', './assets/items/strength_sigil.png', './assets/items/mechanic_shield.png',
+  './assets/items/wind_cog.png', './assets/items/neutral_gem.png', './assets/items/mystic_shield.png', './assets/items/celestial_gem.png'
 ];
 
 /** Image filenames from the Image column of species.csv. */

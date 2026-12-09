@@ -1,0 +1,30 @@
+Family,Ability,Effect,Value,Move Type,Attacker Type,Target Type,Stat,Weather,Time,Min HP,Description,Status,Chance,Foe Min HP,Max HP
+Babybara,Mud Brawler,Deal Damage,15%,Neutral,,,,,,,Neutral moves deal {value} more damage.
+Antheara,Colony March,Stat After Attack,5%,,,,Speed,,,,Speed rises {value} at the end of each of its attacks.
+Floonleef,Clear Skies,Deal Damage,10%,,,,,Clear,,,"When the sky is clear, deals {value} more damage"
+Floonleef,Clear Skies,Take Damage,10%,,,,,Clear,,,and takes {value} less.
+Batakaze,Night Hunter,Deal Damage,20%,,,,,,Night,,Deals {value} more damage at night.
+Stormbud,Gathering Storm,Stat Boost,25%,,,,Attack,Cloudy,,,"When it's cloudy, Attack"
+Stormbud,Gathering Storm,Stat Boost,25%,,,,Speed,Cloudy,,,and Speed rise {value}.
+Faeclover,Starlit Bloom,Deal Damage,20%,Celestial,,,,,,,Celestial moves deal {value} more damage.
+Mystikid,Dream Veil,Take Damage,50%,Neutral,,,,,,,Takes {value} less damage from Neutral moves.
+Struto,Steel Instinct,Stat After First Hit,25%,,,Mechanic,Defence,,,,The first time it hits a Mechanic creature, its Defence rises {value}.
+Rosbud,Sunbathe,Heal End Of Turn,8%,,,,,Clear,Day,,"On clear days, heals {value} of its max HP at the end of each turn."
+Minkpaw,Keen Claws,Crit Chance,20%,,,,,,,,Its moves land critical hits {value} of the time.
+Ponimetal,Iron Hide,Crit Immune,,,,,,,,,Can't be hit by critical hits.
+Chimerasprout,Mind Graft,Heal On Move,5%,Mystic,,,,,,,Heals {value} of its max HP whenever it uses a Mystic move.
+Astromelon,Starlight Ripening,Deal Damage,20%,,,,,Clear,,,"Deals {value} more damage when it's clear,"
+Astromelon,Starlight Ripening,Deal Damage,-20%,,,,,Rain,,,but {value} less when it's raining.
+Aloebud,Rain Shield,Take Damage,25%,,Mechanic|Neutral,,,Rain,,,"When it's raining, takes {value} less damage from Mechanic and Neutral creatures (whatever the move's type)."
+Floretta,Full Bloom,Take Damage,30%,,,,,,,50%,Takes {value} less damage while it has at least half its HP.
+Verdanthorn,Thorn Strike,Crit Damage,60%,,,,,,,,Critical hits deal {value} extra damage instead of 25%.
+Castanito,Hard Shell,Take Damage,50%,,,,,,,100%,Takes {value} less damage while its HP is full.,,,,
+Chippa,Parting Shot,Faint Damage,30%,,,,,,,,"When it faints, it deals damage equal to {value} of the opponent's remaining HP.",,,,
+Capyfrio,Frost Touch,Inflict On Hit,,,,,,,,,"When hit by a damaging move, {chance} chance the attacker becomes Iced.",Iced,30%,,
+Tajmosmol,Simmer,Stat End Of Turn,5%,,,,Attack,,,,Attack rises {value} at the end of every turn.,,,,
+Serafini,First Strike,Deal Damage,30%,,,,,,,,Deals {value} more damage while the opponent's HP is full.,,,100%,
+Emotoad,Haunted Touch,Inflict On Hit,,,,,,,,,"When hit by a damaging move, {chance} chance the attacker gets Hallucination.",Hallucination,30%,,
+Pipelo,Second Wind,Take Damage,30%,,,,,,,,Takes {value} less damage while at 60% of its HP or less.,,,,60%
+Alpakina,Woolly Coat,Status Immune,,,,,,,,,Can't be given status conditions.,,,,
+Omnifine,Prismatic Aura,Deal Damage,20%,,,,,,,,Deals {value} more damage,,,,
+Omnifine,Prismatic Aura,Status Immune,,,,,,,,,and can't be given status conditions.,,,,

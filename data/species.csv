@@ -40,3 +40,21 @@ Aloetide,Aloebud,3,Celestial,3,,,92,90,63,87,Medium Slow,Yes,Aloetide.png
 Floretta,Floretta,1,Celestial,3,Lizaflora,20,66,64,45,56,Medium Slow,Yes,Floretta.png
 Lizaflora,Floretta,2,Celestial,3,,,77,80,65,78,Medium Slow,Yes,Lizaflora.png
 Verdanthorn,Verdanthorn,1,Celestial,4,,,125,73,73,66,Slow,Yes,Verdanthorn.png
+Castanito,Castanito,1,Neutral,1,Blaminut,20,40,34,58,44,Medium Fast,Yes,Castanito.png
+Blaminut,Castanito,2,Neutral,1,Brasquente,40,52,46,70,56,Medium Fast,Yes,Blaminut.png
+Brasquente,Castanito,3,Neutral,1,,,70,100,68,67,Medium Fast,Yes,Brasquente.png
+Chippa,Chippa,1,Neutral,1,Saltstormi,26,20,25,20,50,Medium Fast,Yes,Chippa.png
+Saltstormi,Chippa,2,Neutral,1,,,69,56,65,55,Medium Fast,Yes,Saltstormi.png
+Capyfrio,Capyfrio,1,Neutral,2,Gelibara,22,70,60,60,45,Medium Fast,Yes,Capyfrio.png
+Gelibara,Capyfrio,2,Neutral,2,,,80,84,80,69,Medium Fast,Yes,Gelibara.png
+Tajmosmol,Tajmosmol,1,Neutral,3,Tajmoanger,22,60,60,60,60,Medium Slow,Yes,Tajmosmol.png
+Tajmoanger,Tajmosmol,2,Neutral,3,,,85,85,85,60,Medium Slow,Yes,Tajmoanger.png
+Serafini,Serafini,1,Neutral,2,Serafina,18,40,70,30,70,Medium Fast,Yes,Serafini.png
+Serafina,Serafini,2,Neutral,2,,,60,89,45,74,Medium Fast,Yes,Serafina.png
+Emotoad,Emotoad,1,Mystic,2,Spiranoir,22,70,45,63,40,Medium Fast,Yes,Emotoad.png
+Spiranoir,Emotoad,2,Mystic,2,,,88,78,84,57,Medium Fast,Yes,Spiranoir.png
+Pipelo,Pipelo,1,Mystic,2,Dreadpipe,20,76,34,87,13,Medium Fast,Yes,Pipelo.png
+Dreadpipe,Pipelo,2,Mystic,2,Gallowpipe,40,87,55,92,39,Medium Fast,Yes,Dreadpipe.png
+Gallowpipe,Pipelo,3,Mystic,2,,,100,75,93,66,Medium Fast,Yes,Gallowpipe.png
+Alpakina,Alpakina,1,Neutral,4,,,85,70,100,83,Slow,Yes,Alpakina.png
+Omnifine,Omnifine,1,Neutral,5,,,90,99,60,110,Slow,Yes,Omnifine.png

@@ -60,6 +60,14 @@ All creatures, moves, spawns and trainers live in editable CSVs in `data/`. Chan
   - `Type` is one of Neutral/Mystic/Wind/Celestial/Mechanic, or `Status` for a typeless power-0 move. The move's type drives effectiveness.
   - Effects (per cell): `Buff Self`, `Debuff Target`, `Self Debuff` (need a Stat: Attack/Defence/Speed and a Value like `25%`), `Recoil`/`Drain`/`High Crit` (Value), `Cooldown`, `Recharge`, `Charge`, `Guard`, `Heal Self`.
   - Caps by the level a move is learned at (checked by `npm run validate`): buffs/debuffs 25% (Lv1–20) / 40% (Lv21–40) / 50% (Lv41+); Drain 30% / 40% / 50%.
+- **`data/abilities.csv`** - one ability per family (several rows with the same `Ability` name combine). Columns:
+  - `Effect`: `Deal Damage`, `Take Damage` (Value = how much less), `Stat Boost` (passive), `Stat After Attack`, `Stat After First Hit`, `Heal End Of Turn`, `Heal On Move`, `Crit Chance`, `Crit Immune`, `Crit Damage` (Value = the crit bonus, normally 25%).
+  - Conditions (leave blank for "always"): `Move Type`, `Attacker Type` (the attacking creature's type, `|`-separated), `Target Type`, `Stat`, `Weather` (Clear, Cloudy, Rain - indoor battles have none), `Time` (Day, Night), `Min HP` (e.g. `50%`).
+  - `Description`: the text shown in the game; `{value}` is replaced by the Value, so editing a number updates the text too.
+  - More effects: `Inflict On Hit` (`Status` + `Chance`), `Status Immune`, `Faint Damage` (Value = share of the foe's remaining HP), `Stat End Of Turn`. Extra conditions: `Foe Min HP` (e.g. `100%` = foe at full HP) and `Max HP` (e.g. `60%` = at 60% of its HP or less). `{chance}` in the Description shows the Chance.
+- **`data/helditems.csv`** - held items: `Consumable` (Yes = used up), `Type` (only that type can hold it), `Effect` (`Heal Below HP`, `Cure Status`, `Survive At Full HP`, `Stat Boost`, `KO Debuff`, `Mirror Debuff`, `Heal Bonus`), `Value`, `Stat`, `Trigger HP`, `Image` (in `assets/items`), `Description` (`{value}`/`{trigger}` fill in the numbers). Drop odds are `HELD_DROP` in `js/config.js`: after 50 wild defeats of a species, 2% permanent / 10% consumable per defeat. Give items from the Bag; take them back from Creatures.
+- **`data/raids.csv`** - raid bosses: `Species`, `Level`, `HP Multiplier`, `Catch Chance` (per Disc, once it's knocked out), `Moves` (`|`-separated, from its learnset), `Place`, `Intro`.
+- **Status conditions** (`STATUS_CONDITIONS` in `js/config.js`): Hallucination, Lock, Rust, Flux, Loop, Iced, Disorient - the same set as Search and Go. Give a move one with `Effect = Inflict`, the status name in the `Stat` column and an optional `Chance`.
 - **`data/encounters.csv`** - per route, per species: `Level Odds` (e.g. `2:35|3:40|4:25`) and a spawn weight for each of the six time×weather columns.
 - **`data/trainers.csv`** - `Team` as `Species:Level|...`, `Items` as `potion:1`, reward, the before/after lines, and `Badge` (the badge a gym leader gives).
 

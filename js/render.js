@@ -59,6 +59,7 @@ const TILE_STYLE = {
   'r': { fill: '#7a3b33', top: '#9a4b43', roof: true },
   'L': { fill: '#4a8a3a', top: '#67b356', ledge: true },
   'X': { fill: '#d8c8a8', top: '#e6d8bc', machine: true },
+  'Q': { fill: '#2a2240', top: '#2a2240', crystal: true },
   ' ': { fill: '#000', top: '#000' }
 };
 const DEFAULT_STYLE = { fill: '#5aa64a', top: '#67b356' };
@@ -115,6 +116,13 @@ function drawTile(t, px, py, frame, tx, ty) {
   } else if (s.ledge) {
     _ctx.fillStyle = '#3a5f2a'; _ctx.fillRect(px, py + TILE - 5, TILE, 5);
     _ctx.fillStyle = '#2a4a1f'; _ctx.fillRect(px, py + TILE - 2, TILE, 2);
+  } else if (s.crystal) {
+    // Raid crystal tile: violet facets that shimmer.
+    _ctx.fillStyle = '#2a2240'; _ctx.fillRect(px, py, TILE, TILE);
+    const g = 0.6 + 0.4 * Math.sin(frame / 12 + tx + ty);
+    _ctx.fillStyle = `rgba(170,120,255,${g})`;
+    _ctx.beginPath(); _ctx.moveTo(px + 8, py + 1); _ctx.lineTo(px + 14, py + 8); _ctx.lineTo(px + 8, py + 15); _ctx.lineTo(px + 2, py + 8); _ctx.closePath(); _ctx.fill();
+    _ctx.fillStyle = 'rgba(255,255,255,0.7)'; _ctx.fillRect(px + 7, py + 4, 2, 5);
   } else if (s.machine) {
     // Teleport Machine: a console with a glowing screen.
     _ctx.fillStyle = '#4a5468'; _ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
@@ -161,7 +169,8 @@ const BUILDING_STYLE = {
   lab:    { roof: ['#8f98a3', '#646c76'], wall: '#f6f8fa', trim: '#c4ccd4', door: '#4b78a8', dish: true, stripWindow: true },
   center: { roof: ['#d94b4b', '#9e2f2f'], wall: '#fdf3f3', trim: '#e9c9c9', door: '#9fd8f0', cross: true },
   shop:   { roof: ['#3a6fd1', '#254c96'], wall: '#eef3fb', trim: '#c2d0ea', door: '#9fd8f0', awning: true, label: 'SHOP' },
-  gym:    { roof: ['#6b4bb0', '#46307a'], wall: '#ddd5c4', trim: '#b3a88f', door: '#3a2b5a', pillars: true, emblem: true, label: 'GYM' }
+  gym:    { roof: ['#6b4bb0', '#46307a'], wall: '#ddd5c4', trim: '#b3a88f', door: '#3a2b5a', pillars: true, emblem: true, label: 'GYM' },
+  den:    { roof: ['#4a4f63', '#2f3342'], wall: '#8a8fa3', trim: '#5f6478', door: '#2a1f4a', pillars: true, crystal: true }
 };
 
 /** Paints each building over its 'H' footprint so every kind looks different. */
@@ -248,6 +257,15 @@ function drawBuilding(map, b, camX, camY, night) {
     const cx = x + w / 2, cy = y + roofH / 2 - 1;
     _ctx.fillStyle = '#ffffff'; _ctx.fillRect(cx - 8, cy - 7, 16, 14);
     _ctx.fillStyle = '#d94b4b'; _ctx.fillRect(cx - 2, cy - 5, 4, 10); _ctx.fillRect(cx - 5, cy - 2, 10, 4);
+  }
+  if (st.crystal) {   // Raid Den: a glowing prism on the roof
+    const cx = x + w / 2, cy = y + roofH / 2;
+    const glow = 0.55 + 0.45 * Math.sin(performance.now() / 300);
+    _ctx.fillStyle = `rgba(190,140,255,${0.35 * glow})`; _ctx.beginPath(); _ctx.arc(cx, cy, 11, 0, Math.PI * 2); _ctx.fill();
+    _ctx.fillStyle = '#c9a8ff';
+    _ctx.beginPath(); _ctx.moveTo(cx, cy - 9); _ctx.lineTo(cx + 6, cy); _ctx.lineTo(cx, cy + 8); _ctx.lineTo(cx - 6, cy); _ctx.closePath(); _ctx.fill();
+    _ctx.fillStyle = '#ffffff'; _ctx.fillRect(cx - 1, cy - 5, 2, 5);
+    text('RAID', x + 4, y + roofH - 12, { size: 6, color: '#e6d8ff' });
   }
   if (st.emblem) {
     const cx = x + w / 2, cy = y + roofH / 2;

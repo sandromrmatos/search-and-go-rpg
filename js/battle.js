@@ -5,10 +5,10 @@
  *
  * Rules: plan section 6 (turn order, damage, crits, AI) and 5.4 (move effects).
  */
-import { species, moveDef } from './data.js';
+import { species, moveDef, abilityOf, heldItem } from './data.js';
 import { damageOf, effectiveness, catchChance, catchWobbles, xpGain } from './formulas.js';
 import { stats, maxHp, isFainted } from './creature.js';
-import { CRIT_CHANCE, STAT_STAGE_MAX, STAT_STAGE_MIN, STRUGGLE, ITEMS, SAME_TYPE_BONUS } from './config.js';
+import { STATUS_CONDITIONS, CRIT_CHANCE, CRIT_MULT, STAT_STAGE_MAX, STAT_STAGE_MIN, STRUGGLE, ITEMS, SAME_TYPE_BONUS } from './config.js';
 
 const STAT_LABEL = { attack: 'Attack', defence: 'Defence', speed: 'Speed' };
 const freshVolatile = () => ({
@@ -28,7 +28,15 @@ export class Battle {
    * @param {'wild'|'trainer'} o.kind
    * @param {object} [o.trainer]   trainer row from trainers.csv
    */
-  constructor({ party, enemies, kind = 'wild', trainer = null, rng = Math.random, playerName = 'You' }) {
+  /**
+   * `field` is the battle's surroundings for abilities: weather 'Clear' | 'Cloudy'
+   * | 'Rain' | null (indoors) and night true/false.
+   */
+  constructor({ party, enemies, kind = 'wild', trainer = null, rng = Math.random, playerName = 'You', field = null }) {
+    this.field = { weather: null, night: false, ...(field || {}) };
+    this.firstHitDone = new Set();   // "first time it hits..." abilities, per creature
+    this.status = new Map();         // creature uid -> status conditions (kept when switching out)
+    this.lastMoveIdx = new Map();    // creature uid -> slot of the move it used last (for Loop)
     this.rng = rng;
     this.kind = kind;
     this.trainer = trainer;
@@ -51,11 +59,87 @@ export class Battle {
   label(side) {
     const c = this.active(side);
     if (side === 'player') return c.species;
+    if (this.kind === 'raid') return `The raid boss ${c.species}`;
     return this.kind === 'wild' ? `The wild ${c.species}` : `The foe's ${c.species}`;
   }
   effStat(side, stat) {
     const c = this.active(side);
-    return Math.max(1, Math.floor(stats(c)[stat] * this.sides[side].vol.stages[stat]));
+    if (stat === 'speed' && this.statusOf(side).Iced) return 1;   // Iced: Speed counts as 1
+    let mult = this.sides[side].vol.stages[stat];
+    for (const e of this.abilityFx(side, 'stat_boost')) if (e.stat === stat) mult *= 1 + e.value;
+    const it = this.held(side, 'stat_boost');
+    if (it && it.stats.includes(stat)) mult *= 1 + it.value;
+    return Math.max(1, Math.floor(stats(c)[stat] * mult));
+  }
+
+  /* ---------- abilities (data/abilities.csv) ---------- */
+  ability(side) { const c = this.active(side); return c ? abilityOf(c.species) : null; }
+  /** Effects of this kind on the active creature's ability whose weather/time conditions hold now. */
+  abilityFx(side, kind) {
+    const ab = this.ability(side);
+    if (!ab) return [];
+    return ab.effects.filter(e => e.kind === kind
+      && (!e.weather || e.weather === this.field.weather)
+      && (!e.time || e.time === (this.field.night ? 'Night' : 'Day')));
+  }
+  /** Combined ability multiplier for `side` hitting the other side with `move`. */
+  abilityDamageMult(side, move, defenderHpBefore = null) {
+    const foeSide = this.other(side);
+    const me = this.active(side), foe = this.active(foeSide);
+    let m = 1;
+    const hp = defenderHpBefore ?? foe.hp;
+    const foeShare = hp / maxHp(foe), myShare = me.hp / maxHp(me);
+    for (const e of this.abilityFx(side, 'deal')) {
+      if (e.moveTypes.length && !e.moveTypes.includes(move.type)) continue;
+      if (e.foeMinHp && foeShare < e.foeMinHp - 1e-9) continue;   // e.g. First Strike: foe at full HP
+      if (e.minHp && myShare < e.minHp - 1e-9) continue;
+      if (myShare > e.maxHp + 1e-9) continue;
+      m *= 1 + e.value;
+    }
+    for (const e of this.abilityFx(foeSide, 'take')) {
+      if (e.moveTypes.length && !e.moveTypes.includes(move.type)) continue;
+      if (e.attackerTypes.length && !e.attackerTypes.includes(species(me.species).type)) continue;
+      if (e.minHp && foeShare < e.minHp - 1e-9) continue;       // e.g. Hard Shell at full HP
+      if (foeShare > e.maxHp + 1e-9) continue;                   // e.g. Second Wind at 60% or less
+      m *= Math.max(0, 1 - e.value);
+    }
+    return m;
+  }
+  abilityText(side) { return `${this.label(side)}'s ${this.ability(side).name}`; }
+
+  /* ---------- held items (data/helditems.csv) ---------- */
+  /** The active creature's held item, optionally only if it has this effect. */
+  held(side, effect = null) {
+    const c = this.active(side);
+    const it = c && heldItem(c.held);
+    if (!it || (it.type && it.type !== species(c.species).type)) return null;
+    return !effect || it.effect === effect ? it : null;
+  }
+  useUpHeld(side) { const c = this.active(side); if (c && heldItem(c.held)?.consumable) c.held = null; }
+  /** Recovery Crystal: heals once HP falls below the trigger. */
+  checkHeldHeal(side, ev) {
+    const c = this.active(side), it = this.held(side, 'heal_below');
+    if (!it || !c || isFainted(c) || c.hp / maxHp(c) >= it.trigger) return;
+    const heal = Math.min(maxHp(c) - c.hp, Math.max(1, Math.ceil(maxHp(c) * it.value)));
+    c.hp += heal;
+    ev.push({ t: 'hp', side, hp: c.hp, max: maxHp(c) });
+    ev.push({ t: 'text', text: `${this.label(side)} used its ${it.name} and recovered HP!` });
+    this.useUpHeld(side);
+  }
+  /** Celestial Gem: extra healing on top of a move that heals. */
+  heldHealBonus(side) {
+    const c = this.active(side), it = this.held(side, 'heal_bonus');
+    return it ? Math.ceil(maxHp(c) * it.value) : 0;
+  }
+  /** Heals the active creature by a share of its max HP because of its ability. */
+  abilityHeal(side, pct, ev) {
+    const me = this.active(side);
+    if (!me || isFainted(me)) return;
+    const heal = Math.min(maxHp(me) - me.hp, Math.max(1, Math.ceil(maxHp(me) * pct)));
+    if (heal <= 0) return;
+    me.hp += heal;
+    ev.push({ t: 'hp', side, hp: me.hp, max: maxHp(me) });
+    ev.push({ t: 'text', text: `${this.abilityText(side)} restored some HP!` });
   }
   canContinue(side) { return this.sides[side].party.some(c => !isFainted(c)); }
 
@@ -63,10 +147,64 @@ export class Battle {
     const v = this.sides[side].vol;
     return v.blockedMove === name && v.blockedTurn === this.turn;
   }
+
+  /* ---------- status conditions ---------- */
+  /** The active creature's statuses: { Iced: {left}, Loop: {index, left}, Lock: true, ... } */
+  statusOf(side) {
+    const c = this.active(side);
+    if (!c) return {};
+    if (!this.status.has(c.uid)) this.status.set(c.uid, {});
+    return this.status.get(c.uid);
+  }
+  hasStatus(side, name) { return !!this.statusOf(side)[name]; }
+
+  /** Why a move slot can't be picked right now, or null. */
+  blockReason(side, index) {
+    const c = this.active(side);
+    const m = c.moves[index];
+    if (!m) return 'none';
+    if (m.pp <= 0) return 'pp';
+    if (this.isMoveBlocked(side, m.name)) return 'cooldown';
+    const st = this.statusOf(side);
+    const def = moveDef(c.species, m.name);
+    if (st.Loop && st.Loop.index != null && index !== st.Loop.index) return 'Loop';
+    if (st.Disorient && index === 3) return 'Disorient';
+    if (st.Lock && def && def.effects.some(e => e.kind === 'buff_self')) return 'Lock';
+    if (st.Rust && def && def.effects.some(e => e.kind === 'debuff_target')) return 'Rust';
+    return null;
+  }
+
+  /** Gives `side`'s active creature a status. `quiet` skips "already has it" messages (chance-based). */
+  inflict(side, name, ev, { quiet = false, source = null } = {}) {
+    const c = this.active(side);
+    if (!c || isFainted(c)) return false;
+    const who = this.label(side);
+    if (this.abilityFx(side, 'status_immune').length) {
+      if (!quiet) ev.push({ t: 'text', text: `${who}'s ${this.ability(side).name} protects it from status conditions!` });
+      return false;
+    }
+    const st = this.statusOf(side);
+    if (st[name]) { if (!quiet) ev.push({ t: 'text', text: `${who} already has ${name}!` }); return false; }
+    const def = STATUS_CONDITIONS[name];
+    if (name === 'Iced') st.Iced = { left: def.turns };
+    else if (name === 'Loop') st.Loop = { index: this.lastMoveIdx.get(c.uid) ?? null, left: def.turns };
+    else st[name] = true;
+    ev.push({ t: 'anim', kind: 'debuff', side });
+    ev.push({ t: 'text', text: `${source ? source + ': ' : ''}${who} was given ${name}! ${def.blurb}` });
+    // Clarity Coin: cures it straight away, then it's used up.
+    const coin = this.held(side, 'cure_status');
+    if (coin) {
+      delete st[name];
+      ev.push({ t: 'text', text: `${who} used its ${coin.name} and was cured of ${name}!` });
+      this.useUpHeld(side);
+    }
+    return true;
+  }
+
   /** Indices of moves the active creature can pick right now. */
   usableMoves(side) {
     const c = this.active(side);
-    return c.moves.map((m, i) => i).filter(i => c.moves[i].pp > 0 && !this.isMoveBlocked(side, c.moves[i].name));
+    return c.moves.map((m, i) => i).filter(i => !this.blockReason(side, i));
   }
   /** True when the creature has no choice this turn (recharging or releasing a charged move). */
   isLocked(side) {
@@ -87,7 +225,7 @@ export class Battle {
     const stab = move.type === species(a.species).type ? SAME_TYPE_BONUS : 1;
     const level = a.level;
     const base = Math.floor(Math.floor((2 * level / 5 + 2) * move.power * this.effStat(side, 'attack') / this.effStat(this.other(side), 'defence')) / 50) + 2;
-    return base * eff * stab * move.hits * 0.925 * (move.accuracy / 100);
+    return base * eff * stab * this.abilityDamageMult(side, move) * move.hits * 0.925 * (move.accuracy / 100);
   }
 
   chooseEnemyAction() {
@@ -95,7 +233,7 @@ export class Battle {
     const me = this.active(side);
     const foe = this.active('player');
     if (this.isLocked(side)) return { kind: 'auto' };
-    const smart = this.kind === 'trainer';
+    const smart = this.kind === 'trainer' || this.kind === 'raid';   // raid bosses fight like trainers
 
     // Gym leader potion.
     if (smart && this.enemyPotions > 0 && me.hp / maxHp(me) < 0.25) return { kind: 'item', item: 'potion', target: this.sides.enemy.index };
@@ -123,6 +261,8 @@ export class Battle {
         const b = fx(o.move, 'buff_self'), d = fx(o.move, 'debuff_target');
         if (b && this.sides.enemy.vol.stages[b.stat] === 1) return { kind: 'move', index: o.i };
         if (d && this.sides.player.vol.stages[d.stat] === 1) return { kind: 'move', index: o.i };
+        const s = fx(o.move, 'inflict');
+        if (s && !this.hasStatus('player', s.status) && !this.abilityFx('player', 'status_immune').length) return { kind: 'move', index: o.i };
       }
     }
     const heal = options.find(o => fx(o.move, 'heal_self'));
@@ -180,6 +320,25 @@ export class Battle {
   }
 
   finishTurn(ev) {
+    // End-of-turn abilities (e.g. Sunbathe, Simmer), only while the battle is still on.
+    if (!this.outcome) {
+      for (const side of ['player', 'enemy']) {
+        const c = this.active(side);
+        if (!c || isFainted(c)) continue;
+        for (const e of this.abilityFx(side, 'heal_end_turn')) this.abilityHeal(side, e.value, ev);
+        for (const e of this.abilityFx(side, 'stat_end_turn')) this.changeStat(side, e.stat, e.value, ev, this.abilityText(side));
+      }
+      // Iced and Loop wear off after a few turns.
+      for (const side of ['player', 'enemy']) {
+        const c = this.active(side);
+        if (!c || isFainted(c)) continue;
+        const st = this.statusOf(side);
+        for (const name of ['Iced', 'Loop']) {
+          if (!st[name]) continue;
+          if (--st[name].left <= 0) { delete st[name]; ev.push({ t: 'text', text: `${this.label(side)}'s ${name} wore off.` }); }
+        }
+      }
+    }
     for (const s of Object.values(this.sides)) s.vol.guarded = 0;
     this.turn++;
     if (!this.outcome) {
@@ -192,6 +351,10 @@ export class Battle {
     const v = this.sides[side].vol;
     if (v.rechargeTurn === this.turn) { ev.push({ t: 'text', text: `${this.label(side)} must recharge!` }); return; }
     if (!move) return;
+    if (this.hasStatus(side, 'Flux') && this.rng() < STATUS_CONDITIONS.Flux.chance) {
+      ev.push({ t: 'text', text: `${this.label(side)} is in Flux and can't move!` });
+      return;
+    }
     this.useMove(side, a.kind === 'move' ? a.index : this.active(side).moves.findIndex(m => m.name === v.charging), move, ev);
   }
 
@@ -204,6 +367,11 @@ export class Battle {
 
     if (!releasing) {
       if (move !== STRUGGLE && me.moves[index]) me.moves[index].pp = Math.max(0, me.moves[index].pp - 1);
+      if (index >= 0 && move !== STRUGGLE) {
+        this.lastMoveIdx.set(me.uid, index);
+        const loop = this.statusOf(side).Loop;
+        if (loop && loop.index == null) loop.index = index;   // given Loop before it had moved
+      }
       if (move === STRUGGLE) ev.push({ t: 'text', text: `${this.label(side)} has no moves left!` });
       if (fx(move, 'charge')) {
         v.charging = move.name;
@@ -227,21 +395,45 @@ export class Battle {
     if (move.power <= 0) { this.applyStatusMove(side, move, ev); return; }
 
     ev.push({ t: 'anim', kind: 'attack', side });
+    // Hallucination: sometimes the attack lands on the user instead.
+    if (this.hasStatus(side, 'Hallucination') && this.rng() < STATUS_CONDITIONS.Hallucination.chance) {
+      const myType = species(me.species).type;
+      let dmg = damageOf({
+        level: me.level, power: move.power, attack: this.effStat(side, 'attack'), defence: this.effStat(side, 'defence'),
+        moveType: move.type, userType: myType, defenderType: myType, roll: 0.85 + this.rng() * 0.15
+      }) * move.hits;
+      dmg = Math.min(dmg, me.hp);
+      me.hp -= dmg;
+      ev.push({ t: 'text', text: `${this.label(side)} is hallucinating... it attacked itself!` });
+      ev.push({ t: 'anim', kind: 'hit', side });
+      ev.push({ t: 'hp', side, hp: me.hp, max: maxHp(me) });
+      if (isFainted(me)) this.pushFaint(side, ev);
+      else this.checkHeldHeal(side, ev);
+      if (fx(move, 'recharge')) v.rechargeTurn = this.turn + 1;
+      return;
+    }
     const defType = species(foe.species).type;
     const eff = effectiveness(move.type, defType);
     const highCrit = fx(move, 'high_crit');
-    const critChance = highCrit ? highCrit.value : CRIT_CHANCE;
+    const critChance = Math.max(highCrit ? highCrit.value : CRIT_CHANCE, ...this.abilityFx(side, 'crit_chance').map(e => e.value));
+    const critImmune = this.abilityFx(foeSide, 'crit_immune').length > 0;
+    const critBoost = this.abilityFx(side, 'crit_damage');
+    const critMult = critBoost.length ? 1 + Math.max(...critBoost.map(e => e.value)) : CRIT_MULT;
     let total = 0, hitsLanded = 0;
     for (let h = 0; h < move.hits && !isFainted(foe); h++) {
-      const crit = this.rng() < critChance;
+      const crit = !critImmune && this.rng() < critChance;
       const roll = 0.85 + this.rng() * 0.15;
       let dmg = damageOf({
         level: me.level, power: move.power,
         attack: this.effStat(side, 'attack'), defence: this.effStat(foeSide, 'defence'),
-        moveType: move.type, userType: species(me.species).type, defenderType: defType, crit, roll
+        moveType: move.type, userType: species(me.species).type, defenderType: defType, crit, roll,
+        critMult, extra: this.abilityDamageMult(side, move, foe.hp)
       });
       const guard = this.sides[foeSide].vol.guarded;
       if (guard) dmg = Math.max(1, Math.floor(dmg * (1 - guard)));
+      // Sturdy Sigil: a hit from full HP that would knock it out leaves it on 1 HP.
+      let sturdy = false;
+      if (dmg >= foe.hp && foe.hp === maxHp(foe) && foe.hp > 1 && this.held(foeSide, 'survive_full')) { dmg = foe.hp - 1; sturdy = true; }
       dmg = Math.min(dmg, foe.hp);
       foe.hp -= dmg;
       total += dmg;
@@ -249,7 +441,9 @@ export class Battle {
       ev.push({ t: 'anim', kind: 'hit', side: foeSide });
       ev.push({ t: 'hp', side: foeSide, hp: foe.hp, max: maxHp(foe) });
       if (crit) ev.push({ t: 'text', text: 'A critical hit!' });
+      if (sturdy) ev.push({ t: 'text', text: `${this.label(foeSide)} hung on with its ${this.held(foeSide).name}!` });
     }
+    this.checkHeldHeal(foeSide, ev);
     if (move.hits > 1) ev.push({ t: 'text', text: `Hit ${hitsLanded} time${hitsLanded === 1 ? '' : 's'}!` });
     if (eff > 1) ev.push({ t: 'text', text: "It's super effective!" });
     else if (eff < 1) ev.push({ t: 'text', text: "It's not very effective..." });
@@ -257,7 +451,7 @@ export class Battle {
 
     const drain = fx(move, 'drain');
     if (drain && total > 0 && !isFainted(me)) {
-      const heal = Math.min(maxHp(me) - me.hp, Math.max(1, Math.ceil(total * drain.value)));
+      const heal = Math.min(maxHp(me) - me.hp, Math.max(1, Math.ceil(total * drain.value)) + this.heldHealBonus(side));
       if (heal > 0) {
         me.hp += heal;
         ev.push({ t: 'hp', side, hp: me.hp, max: maxHp(me) });
@@ -270,7 +464,14 @@ export class Battle {
 
     if (!foeFainted) {
       for (const e of move.effects) {
-        if (e.kind === 'debuff_target' && this.rng() < e.chance) this.changeStat(foeSide, e.stat, -e.value, ev);
+        if (e.kind === 'debuff_target' && this.rng() < e.chance) this.changeStat(foeSide, e.stat, -e.value, ev, null, { byFoe: true });
+        if (e.kind === 'inflict' && this.rng() < e.chance) this.inflict(foeSide, e.status, ev, { quiet: true });
+      }
+      // The target's ability can strike back at the attacker (e.g. Frost Touch).
+      if (total > 0 && !isFainted(me)) {
+        for (const e of this.abilityFx(foeSide, 'inflict_on_hit')) {
+          if (this.rng() < e.chance) this.inflict(side, e.status, ev, { quiet: true, source: this.abilityText(foeSide) });
+        }
       }
     }
     for (const e of move.effects) {
@@ -283,8 +484,23 @@ export class Battle {
       ev.push({ t: 'hp', side, hp: me.hp, max: maxHp(me) });
       ev.push({ t: 'text', text: `${this.label(side)} is hit with recoil!` });
       if (isFainted(me)) this.pushFaint(side, ev);
+      else this.checkHeldHeal(side, ev);
     }
     if (fx(move, 'recharge')) v.rechargeTurn = this.turn + 1;
+
+    // Abilities that trigger after the user's attack lands.
+    if (total > 0 && !isFainted(me)) {
+      for (const e of this.abilityFx(side, 'stat_after_first_hit')) {
+        if (e.targetTypes.length && !e.targetTypes.includes(defType)) continue;
+        if (this.firstHitDone.has(me.uid)) continue;
+        this.firstHitDone.add(me.uid);
+        this.changeStat(side, e.stat, e.value, ev, this.abilityText(side));
+      }
+      for (const e of this.abilityFx(side, 'stat_after_attack')) this.changeStat(side, e.stat, e.value, ev, this.abilityText(side));
+      for (const e of this.abilityFx(side, 'heal_on_move')) {
+        if (!e.moveTypes.length || e.moveTypes.includes(move.type)) this.abilityHeal(side, e.value, ev);
+      }
+    }
   }
 
   applyStatusMove(side, move, ev) {
@@ -294,36 +510,51 @@ export class Battle {
     for (const e of move.effects) {
       if (e.kind === 'buff_self') { this.changeStat(side, e.stat, e.value, ev); did = true; }
       else if (e.kind === 'debuff_target') {
-        if (this.rng() < e.chance) { this.changeStat(foeSide, e.stat, -e.value, ev); did = true; }
+        if (this.rng() < e.chance) { this.changeStat(foeSide, e.stat, -e.value, ev, null, { byFoe: true }); did = true; }
       } else if (e.kind === 'guard') {
         this.sides[side].vol.guarded = e.value;
         ev.push({ t: 'text', text: `${this.label(side)} braced itself!` });
         did = true;
       } else if (e.kind === 'heal_self') {
-        const heal = Math.min(maxHp(me) - me.hp, Math.ceil(maxHp(me) * e.value));
+        const heal = Math.min(maxHp(me) - me.hp, Math.ceil(maxHp(me) * e.value) + this.heldHealBonus(side));
         if (heal > 0) {
           me.hp += heal;
           ev.push({ t: 'hp', side, hp: me.hp, max: maxHp(me) });
           ev.push({ t: 'text', text: `${this.label(side)} recovered health!` });
         } else ev.push({ t: 'text', text: `${this.label(side)}'s HP is already full!` });
         did = true;
+      } else if (e.kind === 'inflict') {
+        if (this.rng() < e.chance) this.inflict(foeSide, e.status, ev);
+        else ev.push({ t: 'text', text: 'But it failed!' });
+        did = true;
       } else if (e.kind === 'cooldown') did = true;
     }
     if (!did) ev.push({ t: 'text', text: 'But nothing happened!' });
   }
 
-  changeStat(side, stat, delta, ev) {
+  /** `source` (e.g. "Antheara East's Colony March") names an ability that caused the change. */
+  changeStat(side, stat, delta, ev, source = null, { byFoe = false, onFoe = false } = {}) {
     const st = this.sides[side].vol.stages;
     const before = st[stat];
     const next = Math.min(STAT_STAGE_MAX, Math.max(STAT_STAGE_MIN, before * (1 + delta)));
     const who = this.label(side);
     if (Math.abs(next - before) < 1e-9) {
-      ev.push({ t: 'text', text: `${who}'s ${STAT_LABEL[stat]} won't go any ${delta > 0 ? 'higher' : 'lower'}!` });
+      // An ability quietly does nothing at the cap, rather than repeating the message every attack.
+      if (!source) ev.push({ t: 'text', text: `${who}'s ${STAT_LABEL[stat]} won't go any ${delta > 0 ? 'higher' : 'lower'}!` });
       return;
     }
     st[stat] = next;
     ev.push({ t: 'anim', kind: delta > 0 ? 'buff' : 'debuff', side });
-    ev.push({ t: 'text', text: `${who}'s ${STAT_LABEL[stat]} ${delta > 0 ? 'rose' : 'fell'}! (${Math.round(Math.abs(delta) * 100)}%)` });
+    const pct = `(${Math.round(Math.abs(delta) * 100)}%)`;
+    const verb = delta > 0 ? 'raised' : 'lowered';
+    ev.push({ t: 'text', text: source
+      ? (onFoe ? `${source} ${verb} ${who}'s ${STAT_LABEL[stat]}! ${pct}` : `${source} ${verb} its ${STAT_LABEL[stat]}! ${pct}`)
+      : `${who}'s ${STAT_LABEL[stat]} ${delta > 0 ? 'rose' : 'fell'}! ${pct}` });
+    // Mystic Shield: a drop caused by the opponent is copied back onto the opponent.
+    // (The copy isn't marked byFoe, so two Shields can't bounce it back and forth.)
+    const shield = delta < 0 && byFoe ? this.held(side, 'mirror_debuff') : null;
+    const other = this.other(side), oc = this.active(other);
+    if (shield && oc && !isFainted(oc)) this.changeStat(other, stat, delta, ev, `${who}'s ${shield.name}`, { onFoe: true });
   }
 
   pushFaint(side, ev) {
@@ -331,6 +562,26 @@ export class Battle {
     ev.push({ t: 'text', text: `${this.label(side)} fainted!` });
     const v = this.sides[side].vol;
     v.charging = null;
+    // Parting Shot: hits back for a share of the opponent's remaining HP as it faints.
+    const otherSide = this.other(side);
+    const foe = this.active(otherSide);
+    if (foe && !isFainted(foe)) {
+      for (const e of this.abilityFx(side, 'faint_damage')) {
+        if (isFainted(foe)) break;
+        const dmg = Math.min(foe.hp, Math.max(1, Math.round(foe.hp * e.value)));
+        foe.hp -= dmg;
+        ev.push({ t: 'text', text: `${this.abilityText(side)} hit back!` });
+        ev.push({ t: 'anim', kind: 'hit', side: otherSide });
+        ev.push({ t: 'hp', side: otherSide, hp: foe.hp, max: maxHp(foe) });
+        if (isFainted(foe)) { ev.push({ t: 'faint', side: otherSide }); ev.push({ t: 'text', text: `${this.label(otherSide)} fainted!` }); }
+        else this.checkHeldHeal(otherSide, ev);
+      }
+      // Neutral Gem: as it goes down, it weakens the opponent.
+      const gem = this.held(side, 'ko_debuff');
+      if (gem && !isFainted(foe)) {
+        for (const stat of gem.stats) this.changeStat(otherSide, stat, -gem.value, ev, `${this.label(side)}'s ${gem.name}`, { onFoe: true });
+      }
+    }
   }
 
   /* ---------- other actions ---------- */
@@ -392,7 +643,12 @@ export class Battle {
   }
 
   doRun(ev) {
-    if (this.kind !== 'wild') { ev.push({ t: 'text', text: "You can't run from a trainer battle!" }); return false; }
+    if (this.kind === 'trainer') { ev.push({ t: 'text', text: "You can't run from a trainer battle!" }); return false; }
+    if (this.kind === 'raid') {   // leaving a raid always works; the boss waits in its crystal
+      ev.push({ t: 'text', text: 'You backed away from the crystal...' });
+      this.outcome = 'ran';
+      return true;
+    }
     const mine = this.effStat('player', 'speed'), theirs = this.effStat('enemy', 'speed');
     const chance = mine >= theirs ? 1 : 0.5 + 0.15 * this.runAttempts;
     this.runAttempts++;
@@ -426,7 +682,7 @@ export class Battle {
   /** XP for the enemy that just fainted, split between participants still standing. */
   xpShares() {
     const foe = this.active('enemy');
-    const total = xpGain(species(foe.species), foe.level, this.kind === 'trainer');
+    const total = xpGain(species(foe.species), foe.level, this.kind !== 'wild') * (this.kind === 'raid' ? 2 : 1);
     const takers = this.sides.player.party.filter(c => this.participants.has(c.uid) && !isFainted(c));
     if (!takers.length) return [];
     const each = Math.max(1, Math.floor(total / takers.length));

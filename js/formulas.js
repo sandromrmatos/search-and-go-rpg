@@ -60,12 +60,14 @@ export function effectiveness(moveType, defenderType) {
  * One hit of a damaging move. `crit` and `roll` are passed in so the battle
  * controls the random numbers (and the sim can make them deterministic).
  */
-export function damageOf({ level, power, attack, defence, moveType, userType, defenderType, crit = false, roll = 1 }) {
+export function damageOf({ level, power, attack, defence, moveType, userType, defenderType, crit = false, roll = 1, critMult = CRIT_MULT, extra = 1 }) {
   if (power <= 0) return 0;
   const base = Math.floor(Math.floor((2 * level / 5 + 2) * power * attack / Math.max(1, defence)) / 50) + 2;
+  // `extra` is the abilities' combined multiplier; `critMult` can be raised by an ability.
   const mult = effectiveness(moveType, defenderType)
     * (moveType === userType ? SAME_TYPE_BONUS : 1)
-    * (crit ? CRIT_MULT : 1)
+    * (crit ? critMult : 1)
+    * extra
     * roll;
   return Math.max(1, Math.floor(base * mult));
 }

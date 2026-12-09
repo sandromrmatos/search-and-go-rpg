@@ -17,7 +17,7 @@
  * tools/checkmaps.mjs verifies all of this.
  */
 
-export const TILE_SOLID = new Set(['#', '~', 'R', 'F', 'C', 'b', '=', 'H', 'W', 'r', 'X', ' ']);
+export const TILE_SOLID = new Set(['#', '~', 'R', 'F', 'C', 'b', '=', 'H', 'W', 'r', 'X', 'Q', ' ']);
 export const TILE_GRASS = 'T';
 export const TILE_LEDGE = 'L';
 
@@ -458,13 +458,17 @@ export const MAPS = {
       { x: 16, y: 13, to: 'shop_lv', tx: 3, ty: 4, dir: 'up' },
       { x: 15, y: 17, to: 'house_lv3', tx: 3, ty: 3, dir: 'up' }
     ],
-    exits: [{ edge: 'south', x: [9, 10], to: 'route4', tx: 8, ty: 1, dir: 'down' }],
+    exits: [
+      { edge: 'south', x: [9, 10], to: 'route4', tx: 8, ty: 1, dir: 'down' },
+      { edge: 'north', x: [9], to: 'route5', tx: 8, ty: 18, dir: 'up', requires: 'badge_starlight',
+        lockedText: ['Guard: Only trainers with the STARLIGHT BADGE may go north.', "Guard: Leader Lyrae's Gym is in the middle of town."] }
+    ],
     signs: [
       { x: 5, y: 10, text: 'LUMENVALE GYM - Leader Lyrae. The light of the stars.' },
       { x: 4, y: 18, text: 'LUMENVALE CITY - where the forest meets the stars.' }
     ],
     npcs: [
-      { x: 9, y: 1, dir: 'down', sprite: 'boy', name: 'Guard', script: 'gate2', sight: 0 },
+      { x: 10, y: 1, dir: 'left', sprite: 'boy', name: 'Guard', script: 'gate2', sight: 0 },
       { x: 12, y: 14, dir: 'left', sprite: 'girl', name: 'Local', script: 'lv_town1', sight: 0 }
     ]
   },
@@ -501,6 +505,163 @@ export const MAPS = {
     ]
   }
 };
+
+/* ================= After Gym 2 ================= */
+Object.assign(MAPS, {
+  /* Route 5: open meadows north of Lumenvale */
+  route5: {
+    indoor: false, name: 'Route 5', route: 'route5',
+    rows: [
+      'RRRRRRRRPPRRRRRRRR',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,TTTT,,PP,,TTTTTR',
+      'R,TTTT,,PP,,TTTTTR',
+      'R,TTTT,,,,,,TTTTTR',
+      'R,,,,,,,,,,,,,,,,R',
+      'R,,,=,,,PP,,,,,,,R',
+      'R,TTT,,,PP,,,TTT,R',
+      'R,TTT,,,PP,,,TTT,R',
+      'R,TTT,,,PP,,,TTT,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,~~~,,,PP,,,~~~,R',
+      'R,~~~,,,PP,,,~~~,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,TTTTT,PP,TTTTT,R',
+      'R,TTTTT,PP,TTTTT,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,,,,,,,PP,,,,=,,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'RRRRRRRRPPRRRRRRRR'
+    ],
+    exits: [
+      { edge: 'north', x: [8, 9], to: 'route6', tx: 8, ty: 18, dir: 'up' },
+      { edge: 'south', x: [8, 9], to: 'lumenvale', tx: 9, ty: 1, dir: 'down' }
+    ],
+    signs: [
+      { x: 4, y: 6, text: 'ROUTE 5. North: STONEWIND PASS and PRISMARA CITY.' },
+      { x: 14, y: 17, text: 'ROUTE 5. Creatures here know some nasty tricks - watch for status conditions!' }
+    ],
+    npcs: [
+      // Met in this order walking north: easiest first.
+      { x: 10, y: 16, dir: 'left', sprite: 'girl', name: 'Baker Nina', script: 'trainer', sight: 3, trainer: 'nina' },
+      { x: 7, y: 10, dir: 'right', sprite: 'boy', name: 'Ace Trainer Kofi', script: 'trainer', sight: 3, trainer: 'kofi' },
+      { x: 10, y: 5, dir: 'left', sprite: 'clerk', name: 'Juggler Remy', script: 'trainer', sight: 4, trainer: 'remy' },
+      { x: 3, y: 13, dir: 'down', sprite: 'oldman', name: 'Old Man', script: 'route5hint', sight: 0 }
+    ]
+  },
+
+  /* Route 6: Stonewind Pass */
+  route6: {
+    indoor: false, name: 'Stonewind Pass', route: 'route6',
+    rows: [
+      'RRRRRRRRPPRRRRRRRR',
+      'RR,,,,,,PP,,,,,,RR',
+      'RRTTTT,,PP,,TTTTRR',
+      'RRTTTT,,PP,,TTTTRR',
+      'RR,,,,,,,,,,,,,,RR',
+      'RR,=,,,,PP,,,,,,RR',
+      'RRRR,,,,PP,,,,RRRR',
+      'RTTTT,,,PP,,,TTTTR',
+      'RTTTT,,,PP,,,TTTTR',
+      'RTTTT,,,PP,,,TTTTR',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,,,RR,,PP,,RR,,,R',
+      'R,,,RR,,PP,,RR,,,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'RRTTTTT,PP,TTTTTRR',
+      'RRTTTTT,PP,TTTTTRR',
+      'R,,,,,,,PP,,,,,,,R',
+      'R,,,,,,,PP,,,,=,,R',
+      'R,,,,,,,PP,,,,,,,R',
+      'RRRRRRRRPPRRRRRRRR'
+    ],
+    exits: [
+      { edge: 'north', x: [8, 9], to: 'prismara', tx: 9, ty: 14, dir: 'up' },
+      { edge: 'south', x: [8, 9], to: 'route5', tx: 8, ty: 1, dir: 'down' }
+    ],
+    signs: [
+      { x: 3, y: 5, text: 'STONEWIND PASS. Prismara City is just ahead.' },
+      { x: 14, y: 17, text: 'STONEWIND PASS. Frost and spice on the wind...' }
+    ],
+    npcs: [
+      { x: 10, y: 16, dir: 'left', sprite: 'clerk', name: 'Chef Paolo', script: 'trainer', sight: 3, trainer: 'paolo' },
+      { x: 7, y: 10, dir: 'right', sprite: 'girl', name: 'Mystic Iris', script: 'trainer', sight: 3, trainer: 'iris' },
+      { x: 10, y: 4, dir: 'left', sprite: 'oldman', name: 'Veteran Hugo', script: 'trainer', sight: 4, trainer: 'hugo' },
+      { x: 3, y: 13, dir: 'down', sprite: 'boy', name: 'Climber', script: 'route6hint', sight: 0 }
+    ]
+  },
+
+  /* Prismara City: no gym, a Raid Den with the first legendary */
+  prismara: {
+    indoor: false, name: 'Prismara City', route: null,
+    rows: [
+      'RRRRRRRRRRRRRRRRRRRR',
+      'R,,,,,,,,,,,,,,,,,,R',
+      'R,,,,,,HHHHHH,,,,,,R',
+      'R,,,,,,HHHHHH,,,,,,R',
+      'R,,,,,,HHHHHH,,,,,,R',
+      'R,,,,,,HHHDHH,,,,,,R',
+      'R,,,,=,,,PP,,,,,,,,R',
+      'R,HHHH,,,PP,,,HHHH,R',
+      'R,HHHH,,,PP,,,HHHH,R',
+      'R,HHDH,,,PP,,,HHDH,R',
+      'R,,,,,,,,PP,,,,,,,,R',
+      'R,HHHH,,,PP,,,HHHH,R',
+      'R,HHHH,,,PP,,,HHHH,R',
+      'R,HHDH,,,PP,,,HHDH,R',
+      'R,,,,,,,,PP,,,,,,,,R',
+      'RRRRRRRRRPPRRRRRRRRR'
+    ],
+    buildings: [
+      { kind: 'den', x: 7, y: 2, w: 6, h: 4 },
+      { kind: 'center', x: 2, y: 7, w: 4, h: 3 },
+      { kind: 'shop', x: 14, y: 7, w: 4, h: 3 },
+      { kind: 'house', roof: 'teal', x: 2, y: 11, w: 4, h: 3 },
+      { kind: 'house', roof: 'brown', x: 14, y: 11, w: 4, h: 3 }
+    ],
+    warps: [
+      { x: 10, y: 5, to: 'den', tx: 5, ty: 7, dir: 'up' },
+      { x: 4, y: 9, to: 'center_pr', tx: 4, ty: 5, dir: 'up' },
+      { x: 16, y: 9, to: 'shop_pr', tx: 3, ty: 4, dir: 'up' },
+      { x: 4, y: 13, to: 'house_pr1', tx: 3, ty: 3, dir: 'up' },
+      { x: 16, y: 13, to: 'house_pr2', tx: 3, ty: 3, dir: 'up' }
+    ],
+    exits: [{ edge: 'south', x: [9, 10], to: 'route6', tx: 8, ty: 1, dir: 'down' }],
+    signs: [{ x: 5, y: 6, text: 'PRISMARA CITY - home of the Raid Den. Something ancient sleeps in the crystal.' }],
+    npcs: [
+      { x: 12, y: 10, dir: 'left', sprite: 'girl', name: 'Local', script: 'pr_town', sight: 0 },
+      { x: 17, y: 1, dir: 'down', sprite: 'boy', name: 'Surveyor', script: 'pr_end', sight: 0 }
+    ]
+  },
+  center_pr: center('Creature Center', ['prismara', 4, 10]),
+  shop_pr: shop('Shop', ['prismara', 16, 10]),
+  house_pr1: house("Raid Expert's House", ['prismara', 4, 14],
+    [{ x: 2, y: 2, dir: 'down', sprite: 'oldman', name: 'Raid Expert', script: 'pr_raids', sight: 0 }]),
+  house_pr2: house("Healer's House", ['prismara', 16, 14],
+    [{ x: 2, y: 2, dir: 'down', sprite: 'nurse', name: 'Healer', script: 'pr_status', sight: 0 }]),
+
+  den: {
+    indoor: true, name: 'Raid Den', raid: 'omnifine',
+    rows: [
+      '###########',
+      '#.........#',
+      '#...QQQ...#',
+      '#...QQQ...#',
+      '#.........#',
+      '#.........#',
+      '#.........#',
+      '#.........#',
+      '#....D....#',
+      '###########'
+    ],
+    warps: [{ x: 5, y: 8, to: 'prismara', tx: 10, ty: 6, dir: 'down' }],
+    signs: [
+      { x: 4, y: 3, script: 'raid' }, { x: 5, y: 3, script: 'raid' }, { x: 6, y: 3, script: 'raid' },
+      { x: 3, y: 2, script: 'raid' }, { x: 7, y: 2, script: 'raid' }, { x: 3, y: 3, script: 'raid' }, { x: 7, y: 3, script: 'raid' }
+    ].filter(s => s.x >= 4 && s.x <= 6),
+    npcs: [{ x: 2, y: 5, dir: 'right', sprite: 'clerk', name: 'Den Keeper', script: 'den_keeper', sight: 0 }]
+  }
+});
 
 export function mapTile(map, x, y) {
   if (y < 0 || y >= map.rows.length) return '#';

@@ -1,17 +1,17 @@
 /** The Start menu and its sub-screens: Creatures, Bag, Log, Card and Save. */
 import { VIEW_W, VIEW_H, ITEMS, TYPE_COLORS } from './config.js';
-import { getCtx, clear, panel, text, drawCreatureSprite, drawMiniDisc } from './render.js';
+import { getCtx, clear, panel, text, drawCreatureSprite, drawMiniDisc, wrapText, measure } from './render.js';
 import { ListMenu } from './ui.js';
 import { pressed, firstPressedDir } from './input.js';
 import {
-  G, party, bagCount, useItem, seenCount, caughtCount, timeOfDayNow, displayWeatherNow,
+  G, party, bagCount, useItem, addItem, seenCount, caughtCount, timeOfDayNow, displayWeatherNow,
   ownedSpecies, defeatedCount, shinyChanceFor
 } from './state.js';
 import { PARTY_SIZE } from './config.js';
 import {
   stats, maxHp, isFainted, displayName, labelName, xpToNext, xpProgress, healFull
 } from './creature.js';
-import { species, moveDef, CONDITIONS } from './data.js';
+import { species, moveDef, CONDITIONS, abilityOf, raidForSpecies, heldItem, canHold } from './data.js';
 import { DB } from './data.js';
 import { MAPS } from './maps.js';
 import { saveGame, Persist, replaceSave, describeSave, fmtWhen } from './persist.js';
@@ -82,12 +82,16 @@ class PartyScreen {
     this.opts = null;
   }
   options(i) {
+    const c = party()[i];
+    const items = ['Summary', 'Move', ...(c.held ? ['Take item'] : []), 'Cancel'];
     this.opts = new ListMenu({
-      x: VIEW_W - 84, y: 30, w: 80, items: ['Summary', 'Move', 'Cancel'],
+      x: VIEW_W - 84, y: 30, w: 80, items,
       onPick: k => {
         this.opts = null;
-        if (k === 0) this.detail = i;
-        else if (k === 1) { this.moving = i; this.rebuild(i); }
+        const pick = items[k];
+        if (pick === 'Summary') this.detail = i;
+        else if (pick === 'Move') { this.moving = i; this.rebuild(i); }
+        else if (pick === 'Take item') { addItem(c.held, 1); c.held = null; this.rebuild(i); }
       },
       onCancel: () => { this.opts = null; }
     });
@@ -114,8 +118,15 @@ class PartyScreen {
     text(`Atk ${st.attack}   Def ${st.defence}`, 62, 46, { size: 8 });
     text(`Spd ${st.speed}`, 62, 56, { size: 8 });
     text(`XP to next: ${xpToNext(c)}`, 8, 68, { size: 7, color: '#556' });
+    // Ability, in the right-hand column.
+    const ab = abilityOf(c.species);
+    text('ABILITY', 140, 12, { size: 6, color: '#2a6a9a' });
+    text(ab ? ab.name : 'None', 140, 20, { size: 8 });
+    if (ab) wrapText(ab.description, VIEW_W - 148, 6).slice(0, 6).forEach((ln, i) => text(ln, 140, 31 + i * 8, { size: 6, color: '#445' }));
     // moves
     text('Moves:', 8, 80, { size: 8, color: '#2b2b3a' });
+    const hi = heldItem(c.held);
+    text(`Held: ${hi ? hi.name : 'nothing'}`, VIEW_W - 10, 80, { size: 7, color: hi ? '#6a3fa0' : '#889', align: 'right' });
     c.moves.forEach((m, i) => {
       const def = moveDef(c.species, m.name) || {};
       const y = 92 + i * 13;
@@ -138,13 +149,14 @@ class BagScreen {
     this.ids = ids;
     this.menu = new ListMenu({
       title: `Bag   Coins: ${G.save.coins}`, x: 4, y: 4, w: VIEW_W - 8,
-      items: ids.length ? ids.map(id => ({ label: `${ITEMS[id]?.name || id}  x${bagCount(id)}` })) : ['(empty)'],
-      footer: 'A: use (field)   B: back',
+      items: ids.length ? ids.map(id => ({ label: `${ITEMS[id]?.name || heldItem(id)?.name || id}  x${bagCount(id)}${heldItem(id) ? '  (held item)' : ''}` })) : ['(empty)'],
+      footer: 'A: use / give   B: back', visible: 6,
       onPick: i => this.use(ids[i]),
       onCancel: () => this.onClose()
     });
   }
   use(id) {
+    if (heldItem(id)) { this.give(id); return; }
     const item = ITEMS[id];
     if (!item || (!item.field)) { this.flash('That can only be used in battle.'); return; }
     const choices = party().map((c, i) => ({ c, i })).filter(({ c }) =>
@@ -164,13 +176,50 @@ class BagScreen {
     useItem(id);
     this.target = null; this.flash(`Used ${item.name}.`); this.rebuild();
   }
-  flash(m) { this.msg = m; this.msgT = 1.5; }
+  /** Give a held item to a party creature. Type-restricted items only go to that type. */
+  give(id) {
+    const it = heldItem(id);
+    const p = party();
+    if (!p.length) { this.flash('You have no creatures.'); return; }
+    this.target = { id, menu: new ListMenu({
+      title: `Give ${it.name} to`, x: 4, y: 20, w: 190,
+      items: p.map(c => ({ label: `${displayName(c)}${c.held ? '  (holds ' + heldItem(c.held)?.name + ')' : ''}`, disabled: !canHold(c.species, id) })),
+      onPick: k => {
+        const c = p[k];
+        if (!canHold(c.species, id)) { this.flash(`Only ${it.type} creatures can hold the ${it.name}.`); return; }
+        if (c.held) addItem(c.held, 1);   // swap: the old item goes back in the bag
+        c.held = id;
+        useItem(id);
+        this.target = null; this.flash(`${displayName(c)} is now holding the ${it.name}.`); this.rebuild();
+      },
+      onCancel: () => this.target = null
+    }) };
+  }
+  flash(m) { this.msg = m; this.msgT = 2; }
   update(dt) { if (this.msgT > 0) this.msgT -= dt; if (this.target) this.target.menu.update(dt); else this.menu.update(dt); }
   draw() {
     this.menu.draw();
+    // Description and picture of the selected held item.
+    const it = !this.target && heldItem(this.ids[this.menu.index]);
+    if (it) {
+      panel(4, VIEW_H - 46, VIEW_W - 8, 42);
+      drawItemIcon(it, 9, VIEW_H - 41, 30);
+      text(`${it.name}${it.type ? '  (' + it.type + ' only)' : ''}${it.consumable ? '  - single use' : ''}`, 44, VIEW_H - 41, { size: 7 });
+      wrapText(it.description, VIEW_W - 56, 6).slice(0, 3).forEach((ln, i) => text(ln, 44, VIEW_H - 31 + i * 8, { size: 6, color: '#445' }));
+    }
     if (this.target) this.target.menu.draw();
-    if (this.msgT > 0) { panel(4, VIEW_H - 20, VIEW_W - 8, 16); text(this.msg, 10, VIEW_H - 16, { size: 8 }); }
+    if (this.msgT > 0) { panel(4, VIEW_H - 20, VIEW_W - 8, 16); text(this.msg, 10, VIEW_H - 16, { size: 7 }); }
   }
+}
+
+/** Held item picture (assets/items), with a plain gem as a fallback. */
+const itemImgs = new Map();
+export function drawItemIcon(it, x, y, size) {
+  if (!itemImgs.has(it.image) && typeof Image !== 'undefined') { const img = new Image(); img.src = `assets/items/${it.image}`; itemImgs.set(it.image, img); }
+  const img = itemImgs.get(it.image);
+  const ctx = getCtx();
+  if (img && img.complete && img.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(img, x, y, size, size); ctx.restore(); }
+  else { ctx.fillStyle = TYPE_COLORS[it.type] || '#c9a8ff'; ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 3, 0, Math.PI * 2); ctx.fill(); }
 }
 
 /* ---------------- Creature Log ---------------- */
@@ -230,30 +279,39 @@ class LogScreen {
     text(owned ? 'You own one' : G.save.caught[sp.name] ? 'Caught before' : seen ? 'Seen, not caught' : 'Not seen yet', 58, 33, { size: 7, color: '#556' });
     if (seen) text(`Defeated ${defeatedCount(sp.name)}  \u00b7  Shiny odds ${(shinyChanceFor(sp.name) * 100).toFixed(1).replace('.0', '')}%`, 58, 42, { size: 7, color: '#556' });
 
-    let y = 58;
+    // Evolution levels are only revealed for creatures you own.
+    if (owned) {
+      const from = [...DB.species.values()].find(o => o.evolvesTo === sp.name);
+      const parts = [];
+      if (from) parts.push(`From ${from.name} at Lv${from.evolvesAt}`);
+      if (sp.evolvesTo) parts.push(`into ${sp.evolvesTo} at Lv${sp.evolvesAt}`);
+      text(parts.length ? 'Evolves: ' + parts.join(', ') : 'Does not evolve.', 58, 51, { size: 6, color: '#2a6a9a' });
+    }
+
+    let y = 62;
     text('WHERE TO FIND IT', 10, y, { size: 7, color: '#2a6a9a' }); y += 10;
     const spots = spawnInfo(sp.name);
     if (spots.length) {
       for (const s of spots.slice(0, 3)) {
-        text(s.where, 12, y, { size: 7 }); y += 9;
-        text(s.when, 18, y, { size: 6, color: '#556' }); y += 10;
+        text(`${s.where}:`, 12, y, { size: 6 });
+        text(s.when, 12 + measure(`${s.where}: `, 6), y, { size: 6, color: '#556' });
+        y += 9;
       }
     } else {
       const from = [...DB.species.values()].find(o => o.evolvesTo === sp.name);
-      if (from) text(`Not found in the wild. Evolves from ${G.save.seen[from.name] ? from.name : 'another creature'}.`, 12, y, { size: 7 });
-      else if (!sp.catchable) text('Not found in the wild. A gift from Prof. Laurel.', 12, y, { size: 7 });
-      else text('Not found in the wild in this demo.', 12, y, { size: 7 });
-      y += 12;
+      if (from) text(`Not found in the wild. Evolves from ${G.save.seen[from.name] ? from.name : 'another creature'}.`, 12, y, { size: 6 });
+      else if (!sp.catchable) text('Not found in the wild. A gift from Prof. Laurel.', 12, y, { size: 6 });
+      else if (raidForSpecies(sp.name)) text(`Never in the wild. Raid boss in ${raidForSpecies(sp.name).place || 'a Raid Den'}.`, 12, y, { size: 6 });
+      else text('Not found in the wild in this demo.', 12, y, { size: 6 });
+      y += 9;
     }
-    // Evolution levels are only revealed for creatures you own.
+    // Abilities are shown for creatures you own.
     if (owned) {
-      y = Math.max(y + 2, 118);
-      text('EVOLUTION', 10, y, { size: 7, color: '#2a6a9a' }); y += 10;
-      const from = [...DB.species.values()].find(o => o.evolvesTo === sp.name);
-      const parts = [];
-      if (from) parts.push(`Evolves from ${from.name} at Lv${from.evolvesAt}`);
-      if (sp.evolvesTo) parts.push(`Evolves into ${sp.evolvesTo} at Lv${sp.evolvesAt}`);
-      text(parts.join('.  ') || 'Does not evolve.', 12, y, { size: 7 });
+      y += 4;
+      const ab = abilityOf(sp.name);
+      text('ABILITY', 10, y, { size: 7, color: '#2a6a9a' }); y += 10;
+      text(ab ? ab.name : 'None', 12, y, { size: 7 }); y += 9;
+      if (ab) wrapText(ab.description, VIEW_W - 24, 6).slice(0, 4).forEach(ln => { text(ln, 12, y, { size: 6, color: '#445' }); y += 8; });
     }
     text('B: back', VIEW_W - 8, VIEW_H - 12, { size: 7, color: '#778', align: 'right' });
   }
@@ -560,7 +618,7 @@ export class TeleportMenu {
         title: `Release ${c.species}? It's gone for good.`, x: 4, y: 4, w: 200,
         items: ['Keep it', 'Release'],
         onPick: i => {
-          if (i === 1) { this.stored.splice(this.stored.indexOf(c), 1); this.root(3); this.flash(`Bye bye, ${c.species}!`); }
+          if (i === 1) { if (c.held) addItem(c.held, 1); this.stored.splice(this.stored.indexOf(c), 1); this.root(3); this.flash(`Bye bye, ${c.species}!`); }
           else this.release();
         },
         onCancel: () => this.release()

@@ -86,10 +86,55 @@ export const SCRIPTS = {
 
   gate2(w) {
     if (flag('badge_starlight')) {
-      w.say(['Guard: The Starlight Badge! Impressive.', "Guard: Sorry - the road north is still being built. That's the end of the demo. Thanks for playing!"]);
+      w.say(['Guard: The Starlight Badge! The road north to Route 5 is open.', 'Guard: Beyond the pass is Prismara City. They say a legendary creature sleeps there.']);
     } else {
       w.say(['Guard: Only trainers with the STARLIGHT BADGE may continue north.', "Guard: Leader Lyrae's Gym is in the middle of town."]);
     }
+  },
+
+  route5hint(w) {
+    w.say(['Old Man: Creatures around here fight dirty. Emotoad can make you hallucinate, and Pipelo can too.',
+      'Old Man: A status condition sticks until that creature faints, even if you switch it out.']);
+  },
+  route6hint(w) {
+    w.say(['Climber: On cloudy days I once spotted an Alpakina up here. Nothing can give it a status condition!',
+      'Climber: Watch out for Capyfrio - hit it and you might get Iced.']);
+  },
+  pr_town(w) {
+    w.say(['Prismara has no Gym. People come for the Raid Den instead.',
+      'The legendary inside is three times tougher than a normal creature. Stock up on Discs and Potions first!']);
+  },
+  pr_end(w) {
+    w.say(['Surveyor: The roads beyond Prismara are still being mapped.', "Surveyor: That's as far as the demo goes for now. Thanks for playing!"]);
+  },
+  pr_raids(w) {
+    w.say([
+      'Raid Expert: A raid boss has three times the HP of a normal creature, and it fights like a trainer.',
+      "Raid Expert: You can't catch it while it's fighting. Knock it out first - then it's too exhausted to resist.",
+      'Raid Expert: Every Disc you throw has the same chance. Run out, and it hides back in its crystal. You can always try again.',
+      'Raid Expert: Legendaries never appear in tall grass - only in raids. And once you catch one, it never returns.'
+    ]);
+  },
+  pr_status(w) {
+    w.say([
+      'Healer: Status conditions! Let me explain. Hallucination: 25% of the time, your attack hits yourself.',
+      "Healer: Flux: 25% of the time you can't move. Iced: your Speed counts as 1 for 3 turns.",
+      'Healer: Loop: you must repeat the same move for 3 turns. Disorient: no 4th move.',
+      "Healer: Lock: no moves that raise your own stats. Rust: no moves that lower the foe's.",
+      'Healer: They last until the creature faints or the battle ends. A Creature Center fixes everything!'
+    ]);
+  },
+  den_keeper(w) {
+    if (flag('raid_omnifine')) { w.say(['Den Keeper: The crystal is dim now. Take good care of Omnifine.']); return; }
+    w.say(['Den Keeper: Omnifine sleeps inside the crystal. Touch it to begin the raid.',
+      "Den Keeper: It's fierce: three times the HP, and it hits hard. You can leave the fight at any time."]);
+  },
+  raid(w) {
+    const id = w.map.raid;
+    if (flag('raid_' + id)) { w.say(['The crystal is dim and silent.']); return; }
+    w.ask(['The crystal hums with power... A creature is sleeping inside.', 'Start the raid?'], ['Yes', 'No'], i => {
+      if (i === 0) w.startRaid(id);
+    });
   },
 
   route3hint(w) {

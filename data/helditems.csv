@@ -1,0 +1,9 @@
+Id,Name,Consumable,Type,Effect,Value,Stat,Trigger HP,Image,Description
+recovery_crystal,Recovery Crystal,Yes,,Heal Below HP,25%,,50%,growth_crystal.png,"When its HP drops below {trigger}, heals {value} of its max HP. Used up."
+clarity_coin,Clarity Coin,Yes,,Cure Status,,,,miracle_coin.png,Cures a status condition as soon as it's given one. Used up.
+sturdy_sigil,Sturdy Sigil,No,,Survive At Full HP,,,,strength_sigil.png,"If a hit would knock it out from full HP, it hangs on with 1 HP."
+mechanic_shield,Mechanic Shield,No,Mechanic,Stat Boost,10%,Defence,,mechanic_shield.png,Defence +{value}. Mechanic creatures only.
+wind_cog,Wind Cog,No,Wind,Stat Boost,10%,Speed,,wind_cog.png,Speed +{value}. Wind creatures only.
+neutral_gem,Neutral Gem,No,Neutral,KO Debuff,25%,Attack|Defence,,neutral_gem.png,"When it's knocked out, the opponent's Attack and Defence fall {value}. Neutral creatures only."
+mystic_shield,Mystic Shield,No,Mystic,Mirror Debuff,,,,mystic_shield.png,"When the opponent lowers its stats, the opponent's same stat falls by the same amount. Mystic creatures only."
+celestial_gem,Celestial Gem,No,Celestial,Heal Bonus,5%,,,celestial_gem.png,Moves that heal it restore an extra {value} of its max HP. Celestial creatures only.
