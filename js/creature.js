@@ -3,7 +3,7 @@
  * JSON. Move power, PP, effects etc. are always read from the CSV (moveDef),
  * so editing learnsets.csv changes creatures already in a save.
  */
-import { species, moveDef, movesAtLevel, movesLearnedAt } from './data.js';
+import { species, moveDef, movesAtLevel, movesLearnedAt, familyOf, canLearn } from './data.js';
 import { statsAt, randomStatMod, xpForLevel } from './formulas.js';
 import { MAX_LEVEL, MAX_MOVES } from './config.js';
 
@@ -50,6 +50,23 @@ export const displayName = c => c.species;
 export const labelName = c => (c.shiny ? '\u2605' : '') + c.species;
 
 export function maxPp(c, name) { return moveDef(c.species, name)?.pp ?? 1; }
+
+/**
+ * Moves the Move Tutor can teach: every move in its learnset up to its current
+ * level that its current form can learn and it doesn't know right now. That
+ * covers moves it forgot, moves it skipped, and moves from before it was caught.
+ */
+export function relearnableMoves(c) {
+  const fam = familyOf(species(c.species));
+  const seen = new Set(c.moves.map(m => m.name));
+  const out = [];
+  for (const m of fam.learnset) {
+    if (m.level > c.level || seen.has(m.name) || !canLearn(m, c.species)) continue;
+    seen.add(m.name);
+    out.push(m);
+  }
+  return out;
+}
 
 /** Keeps saved PP valid if a move's PP was lowered in the CSV. */
 export function clampPp(c) {

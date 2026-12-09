@@ -1,5 +1,5 @@
 /** The Start menu and its sub-screens: Creatures, Bag, Log, Card and Save. */
-import { VIEW_W, VIEW_H, ITEMS, TYPE_COLORS } from './config.js';
+import { VIEW_W, VIEW_H, ITEMS, TYPE_COLORS, MAX_MOVES } from './config.js';
 import { getCtx, clear, panel, text, drawCreatureSprite, drawMiniDisc, wrapText, measure } from './render.js';
 import { ListMenu } from './ui.js';
 import { pressed, firstPressedDir } from './input.js';
@@ -9,8 +9,9 @@ import {
 } from './state.js';
 import { PARTY_SIZE } from './config.js';
 import {
-  stats, maxHp, isFainted, displayName, labelName, xpToNext, xpProgress, healFull
+  stats, maxHp, isFainted, displayName, labelName, xpToNext, xpProgress, healFull, relearnableMoves, learnMove
 } from './creature.js';
+import { ForgetMoveScreen, drawMoveCard } from './moveinfo.js';
 import { species, moveDef, CONDITIONS, abilityOf, raidForSpecies, heldItem, canHold } from './data.js';
 import { DB } from './data.js';
 import { MAPS } from './maps.js';
@@ -647,5 +648,89 @@ export class TeleportMenu {
       panel(4, VIEW_H - 26, VIEW_W - 8, 22);
       text(this.msg, 10, VIEW_H - 20, { size: 7 });
     }
+  }
+}
+
+/* ---------------- Move Tutor (Prismara City) ---------------- */
+/**
+ * Pick a creature, then any move it could have learned by now but doesn't
+ * know (forgotten, skipped, or from before it was caught). With 4 moves already
+ * it asks which one to forget, using the same screen as levelling up.
+ */
+export class MoveTutorMenu {
+  constructor(onClose) { this.onClose = onClose; this.msgT = 0; this.forget = null; this.moves = null; this.pickCreature(); }
+
+  pickCreature(keep = 0) {
+    this.c = null; this.moves = null;
+    const p = party();
+    this.list = new ListMenu({
+      title: 'MOVE TUTOR - teach which creature?', x: 4, y: 4, w: VIEW_W - 8,
+      items: [...p.map(c => { const n = relearnableMoves(c).length; return { label: `${labelName(c)} Lv${c.level}  (${n} move${n === 1 ? '' : 's'})`, disabled: !n }; }), 'Leave'],
+      onPick: k => {
+        if (k === p.length) { this.onClose(); return; }
+        if (!relearnableMoves(p[k]).length) { this.flash(`${p[k].species} has no moves to relearn right now.`); return; }
+        this.pickMove(p[k]);
+      },
+      onCancel: () => this.onClose()
+    });
+    this.list.index = Math.min(keep, p.length);
+  }
+
+  pickMove(c) {
+    this.c = c;
+    this.moves = relearnableMoves(c);
+    this.list = new ListMenu({
+      title: `Teach ${c.species} which move?`, x: 4, y: 4, w: VIEW_W - 8, visible: 7,
+      items: this.moves.map(m => ({ label: `Lv${m.level}  ${m.name}` })),
+      onPick: k => this.teach(this.moves[k]),
+      onCancel: () => this.pickCreature(party().indexOf(c))
+    });
+  }
+
+  teach(def) {
+    const c = this.c;
+    if (c.moves.length < MAX_MOVES) {
+      learnMove(c, def.name);
+      sfx('levelup'); this.flash(`${c.species} learned ${def.name}!`);
+      this.refresh();
+      return;
+    }
+    this.forget = new ForgetMoveScreen({
+      creature: c, newMove: def,
+      onDone: k => {
+        this.forget = null;
+        if (k == null) { this.flash(`${c.species} didn't learn ${def.name}.`); return; }
+        const old = c.moves[k].name;
+        learnMove(c, def.name, k);
+        sfx('levelup'); this.flash(`${c.species} forgot ${old} and learned ${def.name}!`);
+        this.refresh();
+      }
+    });
+  }
+
+  /** After teaching, stay on this creature if it has more to learn. */
+  refresh() {
+    if (relearnableMoves(this.c).length) this.pickMove(this.c);
+    else this.pickCreature(party().indexOf(this.c));
+  }
+
+  flash(m) { this.msg = m; this.msgT = 2.5; }
+  update(dt) {
+    if (this.msgT > 0) this.msgT -= dt;
+    if (this.forget) { this.forget.update(dt); return; }
+    this.list.update(dt);
+  }
+  draw() {
+    if (this.forget) { this.forget.draw(); return; }
+    clear('#1e2a3a');
+    this.list.draw();
+    // Details of the highlighted move.
+    const def = this.moves && this.moves[this.list.index];
+    if (def) {
+      panel(2, VIEW_H - 44, VIEW_W - 4, 42);
+      text(`${this.c.species} knows ${this.c.moves.length}/${MAX_MOVES} moves`, VIEW_W - 8, VIEW_H - 40, { size: 6, color: '#778', align: 'right' });
+      drawMoveCard(def, 8, VIEW_H - 30, VIEW_W - 16);
+    }
+    if (this.msgT > 0) { panel(4, VIEW_H - 22, VIEW_W - 8, 18); text(this.msg.slice(0, 62), 9, VIEW_H - 17, { size: 7 }); }
   }
 }

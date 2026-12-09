@@ -7,7 +7,7 @@
  * Also handles what happens around a battle: catching, coins, XP, level-ups,
  * learning moves and evolving. Calls onEnd(result) when finished.
  */
-import { VIEW_W, VIEW_H, ITEMS, MAX_MOVES, TYPE_COLORS, STATUS_CONDITIONS, HELD_DROP } from './config.js';
+import { VIEW_W, VIEW_H, ITEMS, MAX_MOVES, TYPE_COLORS, STATUS_CONDITIONS, HELD_DROP, CATCH_CAP } from './config.js';
 import { Battle } from './battle.js';
 import {
   maxHp, isFainted, displayName, xpProgress,
@@ -21,6 +21,7 @@ import { Dialog, ListMenu, BOX_H } from './ui.js';
 import { pace } from './settings.js';
 import { sfx } from './audio.js';
 import { consumeEdges } from './input.js';
+import { describeEffects, ForgetMoveScreen } from './moveinfo.js';
 
 const PH = { MSG: 'msg', MENU: 'menu', FIGHT: 'fight', BAG: 'bag', PARTY: 'party', END: 'end' };
 const BOX_Y = VIEW_H - BOX_H;
@@ -35,32 +36,6 @@ const L = {
   playerInfo: { x: 124, y: 72, w: 112, h: 40 }
 };
 
-function describeEffects(def) {
-  if (!def || !def.effects) return '';
-  const parts = [];
-  if (def.priority > 0) parts.push('Priority');
-  if (def.hits > 1) parts.push(`Hits x${def.hits}`);
-  for (const e of def.effects) {
-    const pct = Math.round((e.value || 0) * 100);
-    const stat = e.stat ? { attack: 'Atk', defence: 'Def', speed: 'Spd' }[e.stat] : '';
-    const chance = e.chance < 1 ? `${Math.round(e.chance * 100)}% ` : '';
-    switch (e.kind) {
-      case 'buff_self': parts.push(`${stat} +${pct}%`); break;
-      case 'debuff_target': parts.push(`${chance}foe ${stat} -${pct}%`); break;
-      case 'self_debuff': parts.push(`own ${stat} -${pct}%`); break;
-      case 'recoil': parts.push(`Recoil ${pct}%`); break;
-      case 'drain': parts.push(`Drain ${pct}%`); break;
-      case 'high_crit': parts.push('High crit'); break;
-      case 'cooldown': parts.push('Cooldown'); break;
-      case 'recharge': parts.push('Recharge'); break;
-      case 'charge': parts.push('Charge turn'); break;
-      case 'guard': parts.push('Guard'); break;
-      case 'heal_self': parts.push(`Heal ${pct}%`); break;
-      case 'inflict': parts.push(`${chance}${e.status}`); break;
-    }
-  }
-  return parts.join(', ');
-}
 
 /**
  * Held item drop for a wild creature that was just defeated. Only once you've
@@ -182,11 +157,11 @@ export class BattleScene {
   }
 
   useBagItem(id) {
-    if (id === 'disc') {
+    if (ITEMS[id].catchMult) {
       if (this.kind === 'trainer') { this.quickMsg("You can't catch another trainer's creature!", () => this.toMenu()); return; }
       if (this.kind === 'raid') { this.quickMsg("It's far too strong to catch now! Knock it out first.", () => this.toMenu()); return; }
-      useItem('disc');
-      this.submit({ kind: 'disc' });
+      useItem(id);
+      this.submit({ kind: 'disc', item: id });
       return;
     }
     const item = ITEMS[id];
@@ -285,26 +260,30 @@ export class BattleScene {
     const boss = this.battle.active('enemy');
     this.faint.enemy = 0;               // show it again, exhausted
     this.exhausted = true;
-    const n = bagCount('disc');
+    // Every kind of Disc in the bag (Disc, Ultra Disc...).
+    const discs = Object.keys(ITEMS).filter(id => ITEMS[id].catchMult && bagCount(id) > 0);
     const pages = first ? [`${boss.species} is exhausted! Now's your chance - throw Discs!`] : [];
-    if (n <= 0) {
+    if (!discs.length) {
       this.dialog.say([...pages, "You're out of Discs!", `${boss.species} recovered and flew back into its crystal...`], () => this.finish('raid-escaped'));
       return;
     }
     const ask = () => {
       this.phase = PH.MENU;
+      const items = [...discs.map(id => `${ITEMS[id].name} x${bagCount(id)}`), 'Leave'];
       this.menu = new ListMenu({
-        title: `Discs left: ${n}`, x: 120, y: BOX_Y - 12, w: VIEW_W - 120,
-        items: ['Throw a Disc', 'Leave'], cancelable: false,
+        title: 'Throw which?', x: 110, y: BOX_Y - 12 - 11 * (items.length - 2), w: VIEW_W - 110,
+        items, cancelable: false,
         onPick: k => {
           this.menu = null;
-          if (k === 1) { this.dialog.say(`You left. ${boss.species} returned to its crystal.`, () => this.finish('raid-escaped')); return; }
-          useItem('disc');
-          const caught = Math.random() < this.raid.catchChance;
-          const wobbles = caught ? 3 : Math.min(2, Math.floor(this.raid.catchChance * 3 + Math.random()));
+          if (k === discs.length) { this.dialog.say(`You left. ${boss.species} returned to its crystal.`, () => this.finish('raid-escaped')); return; }
+          const disc = ITEMS[discs[k]];
+          useItem(disc.id);
+          const chance = Math.min(CATCH_CAP, this.raid.catchChance * disc.catchMult);
+          const caught = Math.random() < chance;
+          const wobbles = caught ? 3 : Math.min(2, Math.floor(chance * 3 + Math.random()));
           this.phase = PH.MSG;
           this.queue = [
-            { t: 'text', text: `${G.save.playerName} threw a Disc!` },
+            { t: 'text', text: `${G.save.playerName} threw ${/^[AEIOU]/i.test(disc.name) ? 'an' : 'a'} ${disc.name}!` },
             { t: 'disc', wobbles, caught },
             { t: 'text', text: caught ? `Gotcha! ${boss.species} was caught!` : ['It broke free!', 'So close!', 'Argh! It escaped the Disc!'][Math.floor(Math.random() * 3)] }
           ];
@@ -378,17 +357,16 @@ export class BattleScene {
       ['Yes', 'No'],
       i => {
         if (i === 1) { this.dialog.say(`${displayName(creature)} did not learn ${moveName}.`, next); return; }
-        this.phase = PH.PARTY;
-        this.menu = new ListMenu({
-          title: `Forget which move?`, x: 4, y: 20, w: 160,
-          items: creature.moves.map(m => ({ label: m.name })),
-          onPick: k => {
+        this.phase = PH.MSG;
+        this.forget = new ForgetMoveScreen({
+          creature, newMove: moveName,
+          onDone: k => {
+            this.forget = null;
+            if (k == null) { this.dialog.say([`${displayName(creature)} did not learn ${moveName}.`, 'You can teach it later at the Move Tutor in Prismara City.'], next); return; }
             const forgotten = creature.moves[k].name;
             learnMove(creature, moveName, k);
-            this.menu = null; this.phase = PH.MSG;
             this.dialog.say([`1, 2 and... Poof! ${displayName(creature)} forgot ${forgotten}.`, `And... ${displayName(creature)} learned ${moveName}!`], next);
-          },
-          onCancel: () => { this.menu = null; this.phase = PH.MSG; this.dialog.say(`${displayName(creature)} did not learn ${moveName}.`, next); }
+          }
         });
       });
   }
@@ -541,6 +519,7 @@ export class BattleScene {
       else this.disp[side] += Math.sign(d) * rate * dt;
     }
 
+    if (this.forget) { this.forget.update(dt); return; }
     // Timers gate the event queue.
     if (this.waitHp) {
       const side = this.waitHp;
@@ -630,6 +609,7 @@ export class BattleScene {
     } else {
       panel(0, BOX_Y, VIEW_W, BOX_H);
     }
+    if (this.forget) this.forget.draw();
   }
 
   drawInfo(c, box, isPlayer, dispHp) {

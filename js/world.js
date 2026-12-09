@@ -10,7 +10,7 @@ import { TILE, VIEW_W, VIEW_H, ENCOUNTER_RATE, ENCOUNTER_GRACE_STEPS, ITEMS, SHO
 import { MAPS, mapTile, isSolid, mapWidth, mapHeight, TILE_GRASS, TILE_LEDGE } from './maps.js';
 import {
   G, flag, setFlag, isNightNow, weatherNow, conditionNow,
-  giveCreature, healParty, addItem, addCoins, setRespawn, blackout, party, shinyChanceFor, partyAlive
+  giveCreature, healParty, addItem, addCoins, setRespawn, blackout, party, shinyChanceFor, partyAlive, bagCount
 } from './state.js';
 import { rollEncounter } from './formulas.js';
 import { createCreature, createRaidBoss, isFainted } from './creature.js';
@@ -19,7 +19,7 @@ import { SCRIPTS } from './scripts.js';
 import { getCtx, clear, drawMap, drawCharacter, drawBuildings, nightTint, forestTint, weatherOverlay, panel, text, drawCreatureSprite } from './render.js';
 import { Dialog, ListMenu } from './ui.js';
 import { pressed, anyHeldDir, consumeEdges } from './input.js';
-import { openStartMenu, TeleportMenu } from './menus.js';
+import { openStartMenu, TeleportMenu, MoveTutorMenu } from './menus.js';
 import { pace } from './settings.js';
 import { sfx } from './audio.js';
 
@@ -87,6 +87,11 @@ export class World {
     };
   }
 
+  openMoveTutor(cb) {
+    this.busy = true;
+    this.menu = new MoveTutorMenu(() => { this.menu = null; this.busy = false; cb && cb(); });
+  }
+
   openTeleport(cb) {
     this.busy = true;
     this.menu = new TeleportMenu(() => { this.menu = null; this.busy = false; cb && cb(); });
@@ -110,7 +115,7 @@ export class World {
 
   openShop(cb) {
     this.busy = true;
-    this.menu = new ShopMenu(() => { this.menu = null; this.busy = false; cb && cb(); });
+    this.menu = new ShopMenu(() => { this.menu = null; this.busy = false; cb && cb(); }, this.map.stock || SHOP_STOCK);
   }
 
   talkTrainer(npc) {
@@ -475,13 +480,13 @@ function bubble(x, y) {
 
 /* ---------------- Shop ---------------- */
 class ShopMenu {
-  constructor(onClose) { this.onClose = onClose; this.msgT = 0; this.build(); }
+  constructor(onClose, stock = SHOP_STOCK) { this.onClose = onClose; this.stock = stock.filter(id => ITEMS[id]); this.msgT = 0; this.build(); }
   build() {
-    const items = SHOP_STOCK.map(id => ({ label: `${ITEMS[id].name}  ${ITEMS[id].price}c` }));
+    const items = this.stock.map(id => ({ label: `${ITEMS[id].name}  ${ITEMS[id].price}c` }));
     items.push({ label: 'Leave' });
     this.menu = new ListMenu({
       title: `Coins: ${G.save.coins}`, x: 4, y: 20, w: 150, items,
-      onPick: i => this.buy(SHOP_STOCK[i] || null),
+      onPick: i => this.buy(this.stock[i] || null),
       onCancel: () => this.onClose()
     });
   }
@@ -496,6 +501,8 @@ class ShopMenu {
   update(dt) { if (this.msgT > 0) this.msgT -= dt; this.menu.update(dt); }
   draw() {
     this.menu.draw();
+    const id = this.stock[this.menu.index];
     if (this.msgT > 0) { panel(4, VIEW_H - 22, VIEW_W - 8, 18); text(this.msg, 10, VIEW_H - 17); }
+    else if (id) { panel(4, VIEW_H - 22, VIEW_W - 8, 18); text(`${ITEMS[id].desc}  (you have ${bagCount(id)})`, 10, VIEW_H - 17, { size: 7 }); }
   }
 }

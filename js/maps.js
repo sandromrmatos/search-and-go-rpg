@@ -41,9 +41,9 @@ function center(name, back) {
   };
 }
 
-function shop(name, back) {
+function shop(name, back, stock = null) {
   return {
-    indoor: true, name,
+    indoor: true, name, stock,
     rows: [
       '#######',
       '#CCCC.#',
@@ -597,9 +597,9 @@ Object.assign(MAPS, {
     rows: [
       'RRRRRRRRRRRRRRRRRRRR',
       'R,,,,,,,,,,,,,,,,,,R',
-      'R,,,,,,HHHHHH,,,,,,R',
-      'R,,,,,,HHHHHH,,,,,,R',
-      'R,,,,,,HHHHHH,,,,,,R',
+      'R,HHHH,HHHHHH,,,,,,R',
+      'R,HHHH,HHHHHH,,,,,,R',
+      'R,HDHH,HHHHHH,,,,,,R',
       'R,,,,,,HHHDHH,,,,,,R',
       'R,,,,=,,,PP,,,,,,,,R',
       'R,HHHH,,,PP,,,HHHH,R',
@@ -613,6 +613,7 @@ Object.assign(MAPS, {
       'RRRRRRRRRPPRRRRRRRRR'
     ],
     buildings: [
+      { kind: 'tutor', x: 2, y: 2, w: 4, h: 3 },
       { kind: 'den', x: 7, y: 2, w: 6, h: 4 },
       { kind: 'center', x: 2, y: 7, w: 4, h: 3 },
       { kind: 'shop', x: 14, y: 7, w: 4, h: 3 },
@@ -620,6 +621,7 @@ Object.assign(MAPS, {
       { kind: 'house', roof: 'brown', x: 14, y: 11, w: 4, h: 3 }
     ],
     warps: [
+      { x: 3, y: 4, to: 'tutor_pr', tx: 3, ty: 3, dir: 'up' },
       { x: 10, y: 5, to: 'den', tx: 5, ty: 7, dir: 'up' },
       { x: 4, y: 9, to: 'center_pr', tx: 4, ty: 5, dir: 'up' },
       { x: 16, y: 9, to: 'shop_pr', tx: 3, ty: 4, dir: 'up' },
@@ -634,9 +636,12 @@ Object.assign(MAPS, {
     ]
   },
   center_pr: center('Creature Center', ['prismara', 4, 10]),
-  shop_pr: shop('Shop', ['prismara', 16, 10]),
+  // Prismara's shop also sells the stronger items, ready for the raid.
+  shop_pr: shop('Shop', ['prismara', 16, 10], ['disc', 'ultra_disc', 'potion', 'super_potion', 'revive']),
   house_pr1: house("Raid Expert's House", ['prismara', 4, 14],
     [{ x: 2, y: 2, dir: 'down', sprite: 'oldman', name: 'Raid Expert', script: 'pr_raids', sight: 0 }]),
+  tutor_pr: house('Move Tutor', ['prismara', 3, 5],
+    [{ x: 2, y: 2, dir: 'down', sprite: 'prof', name: 'Move Tutor', script: 'move_tutor', sight: 0 }]),
   house_pr2: house("Healer's House", ['prismara', 16, 14],
     [{ x: 2, y: 2, dir: 'down', sprite: 'nurse', name: 'Healer', script: 'pr_status', sight: 0 }]),
 

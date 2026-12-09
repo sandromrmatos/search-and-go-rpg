@@ -170,6 +170,7 @@ const BUILDING_STYLE = {
   center: { roof: ['#d94b4b', '#9e2f2f'], wall: '#fdf3f3', trim: '#e9c9c9', door: '#9fd8f0', cross: true },
   shop:   { roof: ['#3a6fd1', '#254c96'], wall: '#eef3fb', trim: '#c2d0ea', door: '#9fd8f0', awning: true, label: 'SHOP' },
   gym:    { roof: ['#6b4bb0', '#46307a'], wall: '#ddd5c4', trim: '#b3a88f', door: '#3a2b5a', pillars: true, emblem: true, label: 'GYM' },
+  tutor:  { roof: ['#d08a2a', '#9a6418'], wall: '#f4ecd8', trim: '#c9b48a', door: '#6a4424', label: 'MOVES' },
   den:    { roof: ['#4a4f63', '#2f3342'], wall: '#8a8fa3', trim: '#5f6478', door: '#2a1f4a', pillars: true, crystal: true }
 };
 

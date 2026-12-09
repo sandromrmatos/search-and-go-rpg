@@ -124,6 +124,11 @@ export const SCRIPTS = {
       'Healer: They last until the creature faints or the battle ends. A Creature Center fixes everything!'
     ]);
   },
+  move_tutor(w) {
+    w.say(["Move Tutor: Forgot a move to make room for a new one? I can teach it again - free of charge.",
+      'Move Tutor: Any move your creature could have learned by its level, I can bring back.'], () => w.openMoveTutor());
+  },
+
   den_keeper(w) {
     if (flag('raid_omnifine')) { w.say(['Den Keeper: The crystal is dim now. Take good care of Omnifine.']); return; }
     w.say(['Den Keeper: Omnifine sleeps inside the crystal. Touch it to begin the raid.',
