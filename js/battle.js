@@ -8,7 +8,7 @@
 import { species, moveDef, abilityOf, heldItem } from './data.js';
 import { damageOf, effectiveness, catchChance, catchWobbles, xpGain } from './formulas.js';
 import { stats, maxHp, isFainted } from './creature.js';
-import { STATUS_CONDITIONS, CRIT_CHANCE, CRIT_MULT, STAT_STAGE_MAX, STAT_STAGE_MIN, STRUGGLE, ITEMS, SAME_TYPE_BONUS } from './config.js';
+import { CATCH_CAP, STATUS_CONDITIONS, CRIT_CHANCE, CRIT_MULT, STAT_STAGE_MAX, STAT_STAGE_MIN, STRUGGLE, ITEMS, SAME_TYPE_BONUS } from './config.js';
 
 const STAT_LABEL = { attack: 'Attack', defence: 'Defence', speed: 'Speed' };
 const freshVolatile = () => ({
@@ -293,7 +293,7 @@ export class Battle {
       if (a.kind === 'switch') this.doSwitch(side, a.to, ev);
       else if (a.kind === 'item') this.doItem(side, a, ev);
       else if (a.kind === 'run') { if (this.doRun(ev)) return this.finishTurn(ev); }
-      else if (a.kind === 'disc') { if (this.doDisc(ev)) return this.finishTurn(ev); }
+      else if (a.kind === 'disc') { if (this.doDisc(ev, a.item)) return this.finishTurn(ev); }
     }
 
     // Then moves: priority first, then Speed (ties random).
@@ -662,11 +662,14 @@ export class Battle {
   }
 
   /** Returns true if the creature was caught (ends the turn). A miss lets the foe attack. */
-  doDisc(ev) {
+  doDisc(ev, itemId = 'disc') {
     const foe = this.active('enemy');
     const sp = species(foe.species);
-    ev.push({ t: 'text', text: `${this.playerName} threw a Disc!` });
-    const chance = catchChance(sp, foe.level, foe.hp, maxHp(foe));
+    const disc = ITEMS[itemId] || ITEMS.disc;
+    ev.push({ t: 'text', text: `${this.playerName} threw ${/^[AEIOU]/i.test(disc.name) ? 'an' : 'a'} ${disc.name}!` });
+    // Better Discs multiply the chance, up to the usual cap (or the near-certain odds of a low-level catch).
+    const base = catchChance(sp, foe.level, foe.hp, maxHp(foe));
+    const chance = Math.max(base, Math.min(CATCH_CAP, base * (disc.catchMult || 1)));
     const caught = sp.catchable && this.rng() < chance;
     ev.push({ t: 'disc', wobbles: catchWobbles(chance, caught, this.rng), caught });
     if (caught) {

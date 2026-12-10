@@ -233,6 +233,9 @@ function loadAbilities(text) {
       warn(file, r._line, `${r.Ability} needs a Stat (Attack, Defence or Speed)`); continue;
     }
     const status = r.Status ? statusName(r.Status) : null;
+    // Text in Status/Chance/HP columns that isn't a status or a % is a description that spilled over a comma.
+    const spilled = (r.Status && !status) || [r.Chance, r['Foe Min HP'], r['Max HP']].some(v => v && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(v));
+    if (spilled) warn(file, r._line, `${r.Ability}: text ended up in the wrong column - put the Description in "double quotes" if it contains a comma`);
     if (kind === 'inflict_on_hit' && !status) { warn(file, r._line, `${r.Ability} needs a Status (${STATUS_NAMES.join(', ')})`); continue; }
     const value = parsePct(r.Value, 0);
     const fx = {
@@ -320,6 +323,12 @@ export async function loadDB(readText) {
     readText('data/raids.csv').catch(() => ''),
     readText('data/helditems.csv').catch(() => '')
   ]);
+  // Rows with too many cells: almost always a comma in a text cell that needs "quotes".
+  for (const [file, text] of [['species.csv', sp], ['learnsets.csv', ls], ['encounters.csv', en], ['trainers.csv', tr], ['abilities.csv', ab], ['raids.csv', ra], ['helditems.csv', hi]]) {
+    for (const r of parseCSV(text)) {
+      if (r._overflow) warn(file, r._line, `has ${r._overflow} more cell(s) than there are columns - put text containing commas in "double quotes"`);
+    }
+  }
   loadHeldItems(hi);
   loadSpecies(sp);
   loadLearnsets(ls);

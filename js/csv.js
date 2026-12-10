@@ -39,6 +39,8 @@ export function parseCSV(text) {
   return nonEmpty.slice(1).map((r, idx) => {
     const obj = { _line: idx + 2 };
     header.forEach((h, i) => { obj[h] = (r[i] ?? '').trim(); });
+    // More cells than headers means an unquoted comma in a text cell.
+    if (r.length > header.length) obj._overflow = r.length - header.length;
     return obj;
   });
 }

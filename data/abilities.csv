@@ -8,7 +8,7 @@ Stormbud,Gathering Storm,Stat Boost,25%,,,,Attack,Cloudy,,,"When it's cloudy, At
 Stormbud,Gathering Storm,Stat Boost,25%,,,,Speed,Cloudy,,,and Speed rise {value}.
 Faeclover,Starlit Bloom,Deal Damage,20%,Celestial,,,,,,,Celestial moves deal {value} more damage.
 Mystikid,Dream Veil,Take Damage,50%,Neutral,,,,,,,Takes {value} less damage from Neutral moves.
-Struto,Steel Instinct,Stat After First Hit,25%,,,Mechanic,Defence,,,,The first time it hits a Mechanic creature, its Defence rises {value}.
+Struto,Steel Instinct,Stat After First Hit,25%,,,Mechanic,Defence,,,,"The first time it hits a Mechanic creature, its Defence rises {value}."
 Rosbud,Sunbathe,Heal End Of Turn,8%,,,,,Clear,Day,,"On clear days, heals {value} of its max HP at the end of each turn."
 Minkpaw,Keen Claws,Crit Chance,20%,,,,,,,,Its moves land critical hits {value} of the time.
 Ponimetal,Iron Hide,Crit Immune,,,,,,,,,Can't be hit by critical hits.

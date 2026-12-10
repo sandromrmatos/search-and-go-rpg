@@ -83,10 +83,13 @@ export const START_COINS = 50;
 export const START_DISCS = 5;
 export const WILD_LOSS_PCT = 0.20;
 export const ITEMS = {
-  disc:   { id: 'disc',   name: 'Disc',   price: 10, desc: 'Throw at a wild creature to try to catch it.', battle: true },
+  disc:   { id: 'disc',   name: 'Disc',   price: 10, desc: 'Throw at a wild creature to try to catch it.', catchMult: 1, battle: true },
+  ultra_disc: { id: 'ultra_disc', name: 'Ultra Disc', price: 30, desc: 'Twice the catch chance of a Disc. Works in raids too.', catchMult: 2, battle: true },
   potion: { id: 'potion', name: 'Potion', price: 15, desc: 'Heals 20 HP.', heal: 20, battle: true, field: true },
+  super_potion: { id: 'super_potion', name: 'Super Potion', price: 35, desc: 'Heals 50 HP.', heal: 50, battle: true, field: true },
   revive: { id: 'revive', name: 'Revive', price: 40, desc: 'Revives a fainted creature at 50% HP.', revive: 0.5, battle: true, field: true }
 };
+/** What the shops sell. A shop map can list its own `stock`; otherwise it sells this. */
 export const SHOP_STOCK = ['disc', 'potion', 'revive'];
 
 /* ---- Growth curves (plan 8.2) ---- */
